@@ -1,0 +1,717 @@
+{
+ "title": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 185554,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p01-mirror-chamber": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 111216,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p02-queen-asks": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 90700,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p03-mirror-face": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 187626,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p04-rage": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 109516,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p05-hunter": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 111280,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p06-bedroom": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 130458,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "p07-side-door": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 139240,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l1-01-corridor": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 240486,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l1-02-hunter-mercy": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 192690,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l1-03-into-forest": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 211782,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l2-01-mirror-again": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 132440,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l2-02-assassin": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 229880,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l2-03-cabin": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 206904,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l2-04-seven-bowls": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 229146,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l2-05-seven-beds": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 135630,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l2-06-dwarfs-return": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 243276,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l3-01-breakfast": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 195328,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l3-02-dwarfs-leave": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 306762,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l3-03-queen-intercepts": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 198810,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l3-04a-exposed": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 140196,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l3-04b-wrong": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 126048,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l3-05-fireplace": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 132422,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l4-01-alone": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 74582,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l4-02a-poisoned": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 89216,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l4-02b-refused": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 145624,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l4-02c-berries": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 157542,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l4-03-dragon": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 156680,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l5-01-wrecked": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 238840,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l5-02-shrine": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 217664,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l5-03-shard": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 172904,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l5-04-transformation": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 261522,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l5-05-castle": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 136714,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l6-01-gate": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 207312,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l6-02-dragon-face": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 127832,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l6-03-darkness-breaks": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 146796,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "l6-04-tower": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 103170,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "f01-reunion": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 330296,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "f02-campfire": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 354448,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "f03-moonlight": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 312138,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ },
+ "food-silk": {
+  "kind": "food",
+  "w": 640,
+  "h": 640,
+  "bytes": 88022,
+  "src": [
+   1920,
+   1920
+  ],
+  "status": "ok"
+ },
+ "food-apple": {
+  "kind": "food",
+  "w": 640,
+  "h": 640,
+  "bytes": 43470,
+  "src": [
+   1920,
+   1920
+  ],
+  "status": "ok"
+ },
+ "food-berries": {
+  "kind": "food",
+  "w": 640,
+  "h": 640,
+  "bytes": 60438,
+  "src": [
+   1920,
+   1920
+  ],
+  "status": "ok"
+ },
+ "pt-snow": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 35850,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-queen": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 31470,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-hunter": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 47740,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-granny": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 32280,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-silk": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 48324,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-apple": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 44348,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-dragonqueen": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 43618,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-doc": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 41164,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-grumpy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 31072,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-happy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 31158,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-sleepy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 25746,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-bashful": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 47392,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-sneezy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 34620,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-dopey": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 25088,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-doc": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 36122,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-grumpy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 29532,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-happy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 34520,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-sleepy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 25064,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-bashful": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 31102,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-sneezy": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 30360,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "pt-prince-dopey": {
+  "kind": "portrait",
+  "w": 640,
+  "h": 640,
+  "bytes": 25656,
+  "src": [
+   1680,
+   2240
+  ],
+  "status": "ok"
+ },
+ "f04-mirror-cracked": {
+  "kind": "scene",
+  "w": 1600,
+  "h": 900,
+  "bytes": 98708,
+  "src": [
+   2560,
+   1440
+  ],
+  "status": "ok"
+ }
+}

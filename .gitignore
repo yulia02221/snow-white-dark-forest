@@ -1,0 +1,24 @@
+# 依赖与缓存
+node_modules/
+.npm/
+.pnpm-store/
+
+# 本地运行产物
+shots/
+shots-*/
+*.log
+npm-debug.log*
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+tmp/
+tmpcheck/
+test-*.html
+*.tmp
+*.bak

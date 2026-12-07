@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>白雪公主与七个小矮人：暗林冒险</title>
+<link rel="stylesheet" href="src/shell/styles.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #04050a; overflow: hidden; overscroll-behavior: none; }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  /* the renderer draws the low-res frame at the largest whole-number scale that fits the canvas, letterboxed */
+  canvas#view {
+    display: block; width: 100vw; height: 100vh; outline: none;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  #err { position: fixed; left: 10px; bottom: 10px; z-index: 99; color: #e88; font: 12px/1.4 monospace; white-space: pre-wrap; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="游戏画面"></canvas>
+<!-- the DOM layers: #frame follows the pixel frame exactly (HUD, dialogue, notebook, touch); the others cover the window -->
+<div id="stage">
+  <div id="frame"></div>
+  <div id="story"></div>
+  <div id="title"></div>
+  <div id="fade"></div>
+</div>
+<pre id="err"></pre>
+<script>
+  // WebGL2 missing or a startup error: say so on the page instead of a black screen.
+  addEventListener('error', (e) => { document.getElementById('err').textContent = String(e.message || e); });
+  addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent = String(e.reason && e.reason.stack || e.reason); });
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
