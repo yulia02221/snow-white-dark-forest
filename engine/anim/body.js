@@ -390,10 +390,17 @@ export function createBiped(o) {
       const e = k ? eyeFar : eye;
       if (!e.on) continue;
       if (shut) { mark(e.x, e.y + e.h - 1, 1, 1, faceEye); continue; }
-      mark(e.x, e.y, 1, e.h, faceEye);
-      // the white sits behind the pupil in profile (the eye looks the way the figure faces), outside it from the front
-      const wx = profile ? e.x - f : e.x + (k ? f : -f);
-      if (faceWhite >= 0 && H >= FACE_MIN_H && skinAt(wx, e.y + e.h - 1)) mark(wx, e.y + e.h - 1, 1, 1, faceWhite);
+      // a figure of 30 px and up gets a 2 px wide eye (grown backward) with a glint: at that size a 1 px eye reads as a dot
+      const wide = H >= 30 && e.h >= 2 && skinAt(e.x - f, e.y);
+      if (wide) {
+        mark(f > 0 ? e.x - 1 : e.x, e.y, 2, e.h, faceEye);
+        if (faceWhite >= 0) mark(e.x, e.y, 1, 1, faceWhite);
+      } else {
+        mark(e.x, e.y, 1, e.h, faceEye);
+        // the white sits behind the pupil in profile (the eye looks the way the figure faces), outside it from the front
+        const wx = profile ? e.x - f : e.x + (k ? f : -f);
+        if (faceWhite >= 0 && H >= FACE_MIN_H && skinAt(wx, e.y + e.h - 1)) mark(wx, e.y + e.h - 1, 1, 1, faceWhite);
+      }
     }
     if (faceMouth >= 0 && H >= 26 && eye.on) {
       const mx = profile ? eye.x + f : (eye.x + (eyeFar.on ? eyeFar.x : eye.x)) >> 1, my = eye.y + eye.h + 1;

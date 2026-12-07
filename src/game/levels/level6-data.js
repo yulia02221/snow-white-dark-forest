@@ -4,7 +4,8 @@
 import { rampFrom, mixRamps, hexToLinear } from '../../../engine/gfx/palette.js';
 import {
   STEEL, GOLD, WOOD_SHAFT, FIRE_GREEN, DARK_SERVANT, CROWN_IRON, DRAGON_BLACK, DRAGON_WING, DRAGON_BELLY,
-  HORN, SKIN_PALE, GOWN_VIOLET, HAIR_BLACK, SKIN_ROSY, TROUSER, BOOT, LEATHER, NOSE_RED, HANDKERCHIEF, BEARD_WHITE, INK,
+  HORN, SKIN_PALE, GOWN_VIOLET, HAIR_BLACK, SKIN_ROSY, SKIN_FAIR, CLOAK_WHITE, TUNIC_NAVY, TROUSER, BOOT, LEATHER, NOSE_RED, HANDKERCHIEF, BEARD_WHITE,
+  BEARD_AUBURN, BEARD_GREY, BEARD_BROWN, HAT_TEAL, HAT_RED, HAT_ORANGE, HAT_LAVENDER, HAT_GREEN, HAT_MUSTARD, HAT_PURPLE, INK,
 } from '../chars/palette.js';
 
 //
@@ -205,4 +206,12 @@ export function heroRampsOf(spec) {
   if (spec.ears) out.push(SKIN_ROSY);
   out.push(BEARD_WHITE, HANDKERCHIEF);
   return out;
+}
+
+// 王子：由所选的小矮人变身而来 —— 发色与腰带（帽子色）都跟着那位小矮人
+const PRINCE_HAIR = { doc: BEARD_WHITE, grumpy: HAIR_BLACK, happy: BEARD_AUBURN, sleepy: BEARD_GREY, bashful: BEARD_BROWN, sneezy: BEARD_WHITE, dopey: BEARD_BROWN };
+const PRINCE_SASH = { doc: HAT_TEAL, grumpy: HAT_RED, happy: HAT_ORANGE, sleepy: HAT_LAVENDER, bashful: HAT_GREEN, sneezy: HAT_MUSTARD, dopey: HAT_PURPLE };
+/** 王子用到的全部色阶 */
+export function princeRampsOf(id) {
+  return [SKIN_FAIR, CLOAK_WHITE, TUNIC_NAVY, GOLD, STEEL, TROUSER, BOOT, PRINCE_HAIR[id] ?? BEARD_WHITE, PRINCE_SASH[id] ?? HAT_TEAL];
 }

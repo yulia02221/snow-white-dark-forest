@@ -12,8 +12,8 @@ export const T = 8, ROWS = 34, H = ROWS * T, GY = 26 * T, VIEW_W = 480, VIEW_H =
 export const AREAS = {
   camp: {
     name: '营地', cols: 90, seed: 511,
-    hollow: 44, fire: 360, seats: [250, 285, 320, 400, 435, 470, 505], altar: 660,
-    signs: [{ x: 120, to: 'rot', name: '腐化林地' }, { x: 185, to: 'cave', name: '水晶洞' }, { x: 575, to: 'swamp', name: '迷雾沼泽' }],
+    hollow: 44, fire: 360, seats: [230, 272, 314, 406, 448, 490, 532], altar: 660,
+    signs: [{ x: 120, to: 'rot', name: '腐化林地' }, { x: 185, to: 'cave', name: '水晶洞' }, { x: 600, to: 'swamp', name: '迷雾沼泽' }],
     ledges: [],
   },
   rot: {

@@ -123,6 +123,8 @@ export function createHud(root, { audio, onNote, onPause, input }) {
       }
     },
     objective(text) { if (!node) return; p.obj.textContent = text || ''; p.obj.classList.toggle('on', !!text); },
+    /** 换 BOSS 名字（变身时用） */
+    bossName(text) { if (p.bossName) p.bossName.textContent = text; },
     /** A tutorial box; `html` may use <b> for keys. seconds = 0 keeps it until cleared. */
     hint(html, seconds = 6) {
       if (!node) return;

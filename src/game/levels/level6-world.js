@@ -14,8 +14,8 @@ export const MAZE = {
   ledges: [{ x: 520, y: 176, w: 56 }, { x: 1400, y: 168, w: 64 }],
 };
 export const ROOF_A = {
-  key: 'roof', name: '塔顶', cols: 80, seed: 612,
-  dragon: 490, pillars: [110, 230, 350], ledges: [],
+  key: 'roof', name: '塔顶', cols: 60, seed: 612,          // 60 × 8 = 480：整座塔顶就是一屏，龙永远整个在画面里
+  dragon: 330, pillars: [70, 140, 210], ledges: [],
 };
 for (const a of [MAZE, ROOF_A]) a.W = a.cols * T;
 

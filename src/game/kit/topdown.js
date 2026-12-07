@@ -131,35 +131,47 @@ export function createGrid(rows, cell = 16, o = {}) {
  */
 export function createMover(grid, x = 0, y = 0) {
   const m = {
-    x, y, vx: 0, vy: 0, path: null, i: 0, goalX: x, goalY: y, replanT: 0, stuckT: 0, r: 4,
+    x, y, vx: 0, vy: 0, path: null, i: 0, goalX: x, goalY: y, replanT: 0, stuckT: 0, stuckN: 0, wpT: 0, noPath: false, r: 4,
     /** the widest feet box a walker may use: a box wider than half a tile catches on the tile beside its own */
     rMax: 3,
     go(dt, tx, ty, speed, r = m.r) {
       const rr = Math.min(r, m.rMax);
       m.replanT -= dt;
       if (!m.path || (m.replanT <= 0 && Math.hypot(tx - m.goalX, ty - m.goalY) > 10)) {
-        m.path = grid.path(m.x, m.y, tx, ty); m.i = 0; m.goalX = tx; m.goalY = ty; m.replanT = 0.45;
+        m.path = grid.path(m.x, m.y, tx, ty); m.i = 0; m.goalX = tx; m.goalY = ty; m.replanT = 0.45; m.wpT = 0;
       }
       const p = m.path;
-      if (!p || !p.length) {                                   // no way through: try to get as near as possible
+      if (!p || !p.length) {
+        // no way through: lean on the target for a moment, then stop and let the caller decide (detour, or give up)
+        m.noPath = true;
         const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1;
-        m.vx = (dx / d) * speed; m.vy = (dy / d) * speed;
-        const [nx, ny] = grid.move(m.x, m.y, m.vx * dt, m.vy * dt, rr);
+        const [nx, ny] = grid.move(m.x, m.y, (dx / d) * speed * dt, (dy / d) * speed * dt, rr);
         m.stuckT = Math.hypot(nx - m.x, ny - m.y) < speed * dt * 0.3 ? m.stuckT + dt : 0;
         m.x = nx; m.y = ny;
+        if (m.stuckT > 0.35) { m.vx = 0; m.vy = 0; } else { m.vx = (dx / d) * speed; m.vy = (dy / d) * speed; }
         return false;
       }
+      m.noPath = false;
       const last = m.i >= p.length - 1;
       let wx = p[m.i][0], wy = p[m.i][1];
       let dx = wx - m.x, dy = wy - m.y, d = Math.hypot(dx, dy);
-      if (d < 2.5) {
-        if (last) { m.vx = 0; m.vy = 0; return Math.hypot(tx - m.x, ty - m.y) < 4; }
-        m.i++; wx = p[m.i][0]; wy = p[m.i][1]; dx = wx - m.x; dy = wy - m.y; d = Math.hypot(dx, dy) || 1;
+      m.wpT += dt;
+      // a waypoint that cannot be reached in 0.7 s is dropped (the feet box is wider than the gap the path found)
+      if (d < 2.5 || (m.wpT > 0.7 && !last)) {
+        if (last) { m.vx = 0; m.vy = 0; return Math.hypot(tx - m.x, ty - m.y) < 4 || m.wpT > 1.5; }   // an unreachable goal counts as reached
+        m.i++; m.wpT = 0; wx = p[m.i][0]; wy = p[m.i][1]; dx = wx - m.x; dy = wy - m.y; d = Math.hypot(dx, dy) || 1;
       }
       m.vx = (dx / d) * speed; m.vy = (dy / d) * speed;
       const [nx, ny] = grid.move(m.x, m.y, m.vx * dt, m.vy * dt, rr);
-      m.stuckT = Math.hypot(nx - m.x, ny - m.y) < speed * dt * 0.3 ? m.stuckT + dt : 0;
-      if (m.stuckT > 0.3) { m.path = null; m.stuckT = 0; }      // blocked: plan again from where we stand
+      if (Math.hypot(nx - m.x, ny - m.y) < speed * dt * 0.3) {
+        m.stuckT += dt;
+        if (m.stuckT > 0.3) {
+          m.stuckT = 0;
+          // blocked twice in a row at the same spot: the plan from here is no better, so drop this waypoint and go on
+          if (m.stuckN >= 1 && m.i < p.length - 1) { m.i++; m.stuckN = 0; m.wpT = 0; }
+          else { m.path = null; m.stuckN++; }                     // otherwise plan again from where we stand
+        }
+      } else { m.stuckT = 0; m.stuckN = 0; }
       m.x = nx; m.y = ny;
       return false;
     },

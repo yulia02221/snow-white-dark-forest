@@ -1,4 +1,4 @@
-// src/game/chars/beasts.js — wolves, boars, deer and crows: four-legged actors with the same eight views as the
+﻿// src/game/chars/beasts.js — wolves, boars, deer and crows: four-legged actors with the same eight views as the
 // people, and a crow small enough to be a few rects.
 import { createQuadruped, Z, makeStyle, stridePhase, noSlideCycle, loopSway, VIEWS } from '../../../engine/pixelcore.js';
 import * as C from './palette.js';
@@ -36,7 +36,7 @@ function createBeast(R, o = {}) {
 /** A wolf: lean, long snout, pricked ears. `glow` paints the eyes so they read in the dark. */
 export function createWolf(o = {}) {
   const R = createQuadruped({
-    L: 26, coat: C.WOLF_GREY, belly: C.WOLF_GREY, dark: C.WOLF_GREY, outline: C.INK,
+    L: 30, coat: C.WOLF_GREY, belly: C.WOLF_GREY, dark: C.WOLF_GREY, outline: C.INK,
     legs: 0.44, girth: 0.4, headSize: 0.18, neck: 0.2, snout: 0.95, ears: 'up', earLen: 0.95, tailLen: 0.5, tailW: 0.07,
     z: Z.ACTOR, name: 'wolf',
   });
@@ -46,7 +46,7 @@ export function createWolf(o = {}) {
 /** A wild boar: heavy, short legs, a long snout. */
 export function createBoar(o = {}) {
   const R = createQuadruped({
-    L: 28, coat: C.BOAR, belly: C.BOAR, dark: C.BOAR, outline: C.INK,
+    L: 33, coat: C.BOAR, belly: C.BOAR, dark: C.BOAR, outline: C.INK,
     legs: 0.34, girth: 0.56, headSize: 0.2, neck: 0.1, snout: 0.7, ears: 'round', earLen: 0.6, tailLen: 0.2, tailW: 0.04,
     z: Z.ACTOR, name: 'boar',
   });
@@ -56,7 +56,7 @@ export function createBoar(o = {}) {
 /** A deer with antlers: ambient life for the forest levels (it bolts when the player comes near). */
 export function createDeer(o = {}) {
   const R = createQuadruped({
-    L: 30, coat: C.DEER, belly: C.DEER, dark: C.DEER, outline: C.INK,
+    L: 35, coat: C.DEER, belly: C.DEER, dark: C.DEER, outline: C.INK,
     legs: 0.52, girth: 0.36, headSize: 0.15, neck: 0.3, snout: 0.7, ears: 'up', earLen: 0.8, tailLen: 0.12, tailW: 0.06,
     z: Z.ACTOR, name: 'deer',
     parts: { antler: { ramp: C.HORN, layer: 'head' } },

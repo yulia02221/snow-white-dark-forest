@@ -172,6 +172,28 @@ function poseFn(K, KB, IDLE, H, WPN, lag = 0.05) {
   };
 }
 
+/** 主角 / 敌人的通用外壳：刀根 / 刀尖的世界坐标（update / reset 之后有效） */
+function makeHeroApi(hero, WPN, WRIST, id, H) {
+  const A = new Float64Array(2), ROOT = [0, 0], TIP = [0, 0];
+  const api = {
+    hero, id, H, WPN, R: hero.R, list: hero.R.fig.G.list,
+    get x() { return hero.x; }, get y() { return hero.y; },
+    /** 刀根 / 刀尖的世界坐标（update / reset 之后有效） */
+    root: ROOT, tip: TIP,
+    reset(x, y, facing = 1) { hero.reset(x, y, facing); api.blade(); },
+    /** 播一个一次性动作：dur 秒（按关卡的时间缩放走） */
+    act(name, dur) { hero.act(name, dur, { air: true }); },
+    update(dt, a) { hero.update(dt, a); api.blade(); },
+    blade() {
+      const R = hero.R, a = WPN[0], L = WPN[1], x = Math.round(hero.x), y = Math.round(hero.y);
+      R.at(WRIST[0], WRIST[1], A); ROOT[0] = x + A[0]; ROOT[1] = y + A[1];
+      R.at(WRIST[0] + Math.cos(a) * L, WRIST[1] + Math.sin(a) * L, A); TIP[0] = x + A[0]; TIP[1] = y + A[1];
+    },
+    draw(r) { hero.draw(r); },
+  };
+  return api;
+}
+
 // ── 主角：侧视矮人 ──────────────────────────────────────────────────────────────────────────
 /**
  * @param {keyof typeof DWARF_SPECS} id
@@ -204,6 +226,8 @@ export function createSideDwarf(id, o = {}) {
       nose: { ramp: sp.nose ?? C.SKIN_ROSY, layer: 'head' },
       pom: { ramp: C.BEARD_WHITE, layer: 'head' },
       belt: { ramp: C.LEATHER, layer: 'body' },
+      button: { ramp: C.GOLD, layer: 'body', flat: true },
+      strand: { ramp: sp.beard ?? sp.hair ?? C.BEARD_WHITE, base: 3, layer: 'head', flat: true },
       blade: { ramp: SIDE_RAMPS.blade, layer: 'front' },
       hilt: { ramp: C.GOLD, layer: 'front' },
       ...detailParts(DETAIL),
@@ -215,6 +239,11 @@ export function createSideDwarf(id, o = {}) {
         fig.z(0); fig.solid(1.15 * bw);
         fig.capsule(J.hipU - hw * 1.05, J.hipV + 0.05 * H, J.hipU + hw * 1.02, J.hipV + 0.05 * H, 0.75, 0.75, fig.part.belt);
         fig.solid(0);
+        if (f > -0.2) {                                     // 两粒铜扣
+          fig.z(0);
+          fig.ellipse(J.chestU + 0.02 * H, J.chestV - 0.07 * H, 0.9, 0.9, fig.part.button, 0);
+          fig.ellipse(J.chestU + 0.02 * H, J.chestV - 0.15 * H, 0.9, 0.9, fig.part.button, 0);
+        }
       }
       if (layer === 'head') {
         const u = J.headU, v = J.headV;
@@ -222,7 +251,10 @@ export function createSideDwarf(id, o = {}) {
         if (sp.beard && f > -0.2) {
           fig.z(0);
           const top = v - r * (sp.beardW + 0.42);
-          fig.capsule(u + r * 0.18, top, u + r * 0.08, Math.min(top - r * 0.5, v - r * sp.beardLen), r * sp.beardW, r * sp.beardW * 0.55, fig.part.beard);
+          const bot = Math.min(top - r * 0.5, v - r * sp.beardLen);
+          fig.capsule(u + r * 0.18, top, u + r * 0.08, bot, r * sp.beardW, r * sp.beardW * 0.55, fig.part.beard);
+          fig.capsule(u + r * 0.34, top - 1, u + r * 0.26, bot + 1.5, 0.55, 0.4, fig.part.strand);
+          fig.capsule(u - r * 0.02, top - 1.5, u - r * 0.06, bot + 2.5, 0.55, 0.4, fig.part.strand);
         }
         if (f > -0.2) { fig.z(0); fig.capsule(u + r * 0.6, v - r * 0.1, u + r * 0.84, v - r * 0.15, r * 0.3, r * 0.26, fig.part.nose); }
         fig.z(0); fig.solid(0.95);
@@ -260,42 +292,141 @@ export function createSideDwarf(id, o = {}) {
     ground: o.ground,
   });
 
-  const A = new Float64Array(2), ROOT = [0, 0], TIP = [0, 0];
-  const api = {
-    hero, id, H, WPN, R: hero.R, list: hero.R.fig.G.list,
-    get x() { return hero.x; }, get y() { return hero.y; },
-    /** 刀根 / 刀尖的世界坐标（update / reset 之后有效） */
-    root: ROOT, tip: TIP,
-    reset(x, y, facing = 1) { hero.reset(x, y, facing); api.blade(); },
-    /** 播一个一次性动作：dur 秒（按关卡的时间缩放走） */
-    act(name, dur) { hero.act(name, dur, { air: true }); },
-    update(dt, a) { hero.update(dt, a); api.blade(); },
-    blade() {
-      const R = hero.R, a = WPN[0], L = WPN[1], x = Math.round(hero.x), y = Math.round(hero.y);
-      R.at(WRIST[0], WRIST[1], A); ROOT[0] = x + A[0]; ROOT[1] = y + A[1];
-      R.at(WRIST[0] + Math.cos(a) * L, WRIST[1] + Math.sin(a) * L, A); TIP[0] = x + A[0]; TIP[1] = y + A[1];
-    },
-    draw(r) { hero.draw(r); },
-  };
+  const api = makeHeroApi(hero, WPN, WRIST, id, H);
   hero.reset(0, 0, 1);
   IDLE.set(hero.states.vec);
   api.blade();
   return api;
 }
 
+// ── 王子：由所选的小矮人变身而来（发色 / 腰带 / 披风镶边都跟着那位小矮人）────────────────────
+/** 每位小矮人变成的王子长什么样：发色、腰带（帽子色）、披风镶边、剑的色阶 */
+// 七位王子：同一位画师画的七个兄弟 —— 身高、体型、发型、披风长短、刀的长短粗细、身上的一个记号都不同，
+// 远看剪影就能分出是谁（配色只用到 princeRampsOf 里登记的那几条色阶）。
+export const PRINCE_LOOK = {
+  doc: { hair: C.BEARD_WHITE, sash: C.HAT_TEAL, trim: C.GOLD, blade: C.STEEL, H: 40, build: 1.04, hairLen: 0.06, bladeLen: 0.46, bladeW: 1.25, cloakLen: 1, acc: 'glasses' },
+  grumpy: { hair: C.HAIR_BLACK, sash: C.HAT_RED, trim: C.GOLD, blade: C.STEEL, H: 42, build: 1.2, hairLen: 0.03, bladeLen: 0.58, bladeW: 2.1, cloakLen: 0.75, acc: 'plume' },
+  happy: { hair: C.BEARD_AUBURN, sash: C.HAT_ORANGE, trim: C.GOLD, blade: C.STEEL, H: 39, build: 1.0, hairLen: 0.1, bladeLen: 0.44, bladeW: 1.1, cloakLen: 0.55, acc: 'feather' },
+  sleepy: { hair: C.BEARD_GREY, sash: C.HAT_LAVENDER, trim: C.GOLD, blade: C.STEEL, H: 43, build: 0.92, hairLen: 0.18, bladeLen: 0.5, bladeW: 0.9, cloakLen: 1.25, acc: 'ribbon' },
+  bashful: { hair: C.BEARD_BROWN, sash: C.HAT_GREEN, trim: C.GOLD, blade: C.STEEL, H: 39, build: 1.0, hairLen: 0.06, bladeLen: 0.44, bladeW: 1.2, cloakLen: 1, acc: 'hood' },
+  sneezy: { hair: C.BEARD_WHITE, sash: C.HAT_MUSTARD, trim: C.GOLD, blade: C.STEEL, H: 40, build: 1.08, hairLen: 0.08, bladeLen: 0.46, bladeW: 1.45, cloakLen: 0.9, acc: 'scarf' },
+  dopey: { hair: C.BEARD_BROWN, sash: C.HAT_PURPLE, trim: C.GOLD, blade: C.STEEL, H: 36, build: 1.16, hairLen: 0.05, bladeLen: 0.34, bladeW: 1.7, cloakLen: 0.65, acc: 'bow' },
+};
+export function createSidePrince(id, o = {}) {
+  const look = PRINCE_LOOK[id] ?? PRINCE_LOOK.doc;
+  const H = look.H, hs = 0.28, bw = look.build, limb = 1.15, r = (hs * H) / 2, hw = 0.14 * H * bw;
+  const DETAIL = { collar: C.CLOAK_WHITE, collarBase: 4, cuff: C.TUNIC_NAVY, cuffBase: 4, buckle: C.GOLD, buckleBase: 2, shine: look.hair, shineBase: 3, limb };
+  const WPN = new Float64Array([0.9, look.bladeLen * H]);
+  const WRIST = new Float64Array(2);
+  const IDLE = new Float64Array(16);
+  const US = new Float64Array(8), VS = new Float64Array(8);
+  const poses = {};
+  for (const name of Object.keys(HERO_KEYS)) poses[name] = poseFn(HERO_KEYS[name].pose, HERO_KEYS[name].blade, IDLE, H, WPN);
+  const hero = createHero({
+    H, head: hs, build: bw, hem: 0.34, belt: true, folds: 2, limb,
+    skin: C.SKIN_FAIR, top: C.TUNIC_NAVY, legs: C.TROUSER, shoes: C.BOOT, hair: look.hair, hairLen: look.hairLen,
+    outline: C.INK, face: true, z: Z.HERO, name: 'prince', machine: 'body',
+    states: { runSpeed: 118, half: 0.27, stance: 0.4, lift: 0.2, kick: 0.7, anticipate: 2, land: 7, blend: 2, apex: 90, hardVy: 420, poses },
+    parts: {
+      cloak: { ramp: C.CLOAK_WHITE, layer: 'back' }, sash: { ramp: look.sash, layer: 'body' }, trim: { ramp: look.trim, layer: 'body', flat: true },
+      blade: { ramp: look.blade, layer: 'front' }, hilt: { ramp: C.GOLD, layer: 'front' }, circlet: { ramp: C.GOLD, layer: 'head', flat: true },
+      ...detailParts(DETAIL),
+    },
+    add(fig, J, layer) {
+      drawDetail(fig, J, layer, hero.R.dims, DETAIL);
+      const f = fig.front, side = 1 - Math.abs(f);
+      if (layer === 'back') {                                    // 披风：从肩到地（长短因人而异）
+        const cu = -0.5 * 0.17 * H * bw * side, sv = J.chestV + 0.02 * H;
+        const cb = Math.min(0.62 * H, 0.2 * H + (1 - look.cloakLen) * 0.42 * H);
+        fig.z(0); fig.solid(1.15 * bw);
+        US[0] = cu - 0.17 * H * bw * 1.25; VS[0] = sv;
+        US[1] = cu + 0.17 * H * bw * 1.15; VS[1] = sv;
+        US[2] = cu + (hw + 0.1 * H) * (1.2 - 0.35 * side); VS[2] = cb;
+        US[3] = cu - (hw + 0.12 * H) * (1.25 - 0.35 * side); VS[3] = cb - 0.03 * H;
+        fig.poly(US, VS, 4, fig.part.cloak);
+        fig.solid(0);
+      }
+      if (layer === 'body') {                                    // 腰带：那位小矮人的帽子色
+        fig.z(0); fig.solid(1.15 * bw);
+        US[0] = J.hipU - hw * 1.08; VS[0] = J.hipV + 0.1 * H;
+        US[1] = J.hipU + hw * 1.05; VS[1] = J.hipV + 0.1 * H;
+        US[2] = J.hipU + hw * 1.08; VS[2] = J.hipV + 0.03 * H;
+        US[3] = J.hipU - hw * 1.1; VS[3] = J.hipV + 0.03 * H;
+        fig.poly(US, VS, 4, fig.part.sash);
+        fig.solid(0);
+        if (f > -0.2) { fig.z(0); fig.ellipse(J.chestU + 0.01 * H, J.chestV - 0.03 * H, 1.1, 1.1, fig.part.trim, 0); }
+      }
+      if (layer === 'head') {                                    // 金色额环：一眼看得出是王子
+        fig.z(0);
+        fig.ellipse(J.headU - r * 0.04, J.headV + r * 0.55, r * 1.02, r * 0.12, fig.part.circlet, 0);
+        if (f > -0.2) fig.ellipse(J.headU + r * 0.5, J.headV + r * 0.62, 0.9, 0.9, fig.part.circlet, 0);
+        const u = J.headU, v = J.headV;                          // 每个人身上的一件记号
+        switch (look.acc) {
+          case 'glasses':                                        // 万事通：金丝眼镜
+            if (f > -0.2) { fig.ellipse(u + r * 0.44, v + r * 0.08, r * 0.24, r * 0.19, fig.part.trim, 0); fig.ellipse(u + r * 0.04, v + r * 0.08, r * 0.2, r * 0.17, fig.part.trim, 0); }
+            break;
+          case 'plume':                                          // 爱生气：额环上一撮红缨
+            fig.capsule(u - r * 0.1, v + r * 0.8, u - r * 0.95, v + r * 1.75, 1.7, 0.5, fig.part.sash);
+            break;
+          case 'feather':                                        // 开心果：一根向前翘的橙羽
+            fig.capsule(u + r * 0.05, v + r * 0.85, u + r * 0.95, v + r * 1.65, 1.5, 0.4, fig.part.sash);
+            break;
+          case 'ribbon':                                         // 瞌睡虫：脑后垂下来的淡紫发带
+            fig.capsule(u - r * 0.75, v + r * 0.25, u - r * 1.25, v - r * 1.5, 1.3, 0.8, fig.part.sash);
+            break;
+          case 'hood':                                           // 害羞鬼：把兜帽拉上来，只露出半张脸
+            fig.solid(1.1); fig.ellipse(u - r * 0.5, v + r * 0.28, r * 0.82, r * 1.0, fig.part.cloak, 0); fig.solid(0);
+            break;
+          case 'scarf':                                          // 喷嚏精：脖子上一圈芥末黄围巾，尾巴往后飘
+            fig.solid(1.15); fig.ellipse(J.neckU, J.neckV - 0.01 * H, hw * 0.95, 0.05 * H, fig.part.sash, 0); fig.solid(0);
+            fig.capsule(J.neckU - hw * 0.6, J.neckV - 0.02 * H, J.neckU - hw * 1.35, J.neckV - 0.2 * H, 1.7, 1.0, fig.part.sash);
+            break;
+          case 'bow':                                            // 糊涂蛋：领口一个大蝴蝶结
+            fig.ellipse(J.neckU - hw * 0.42, J.neckV, 2.3, 1.7, fig.part.sash, 0);
+            fig.ellipse(J.neckU + hw * 0.42, J.neckV, 2.3, 1.7, fig.part.sash, 0);
+            fig.ellipse(J.neckU, J.neckV, 1.1, 1.1, fig.part.trim, 0);
+            break;
+        }
+      }
+      if (layer === 'front') {
+        const hu = fig.joint.eu, hv = fig.joint.ev, a = WPN[0], L = WPN[1];
+        WRIST[0] = hu; WRIST[1] = hv;
+        fig.z(J.sz);
+        fig.capsule(hu, hv, hu + Math.cos(a) * L, hv + Math.sin(a) * L, look.bladeW, 0.5, fig.part.blade);
+        fig.capsule(hu - Math.cos(a) * 1.6, hv - Math.sin(a) * 1.6, hu + Math.cos(a) * 1.4, hv + Math.sin(a) * 1.4, 1.15 + (look.bladeW - 1.25) * 0.5, 1.15 + (look.bladeW - 1.25) * 0.5, fig.part.hilt);
+        fig.z(0);
+      }
+    },
+    cloth: { joint: 'neck', ramp: C.CLOAK_WHITE, n: 7, seg: 2.4, w0: 9, w1: 4, gravity: 110, drag: 3, wind: 4, carry: 0.9, rise: 8, flutter: 12, z: Z.HERO + 0.004, knot: false },
+    ground: o.ground,
+  });
+  const api = makeHeroApi(hero, WPN, WRIST, id, H);
+  hero.reset(0, 0, 1);
+  IDLE.set(hero.states.vec);
+  api.blade();
+  return api;
+}
+
+
 // ── 敌人 ──────────────────────────────────────────────────────────────────────────────────
+// 四种敌人的造型都按"剪影要一眼认得出"来修：
+//   影崽 = 大头 + 后弯的双角 + 破成三条的暗影下摆 + 一条往上飘的尾焰 + 红眼与爪尖
+//   暗影仆从 = 兜帽 + 肩甲 + 破烂披风 + 一把带幽绿刃口的黑刃
+//   荆棘兽 = 一排两段色的背刺 + 獠牙 + 苔背 + 尾刺
+//   腐蝇 = 分节的虫身 + 发光的腹部 + 两帧翅膀 + 尾针
 const FOE_SPECS = {
-  // 影崽：小个暗色双足，大头、两只小角、一双红眼
-  shade: { name: 'shade', H: 15, head: 0.46, build: 1.25, hem: 0.16, ramp: SIDE_RAMPS.shade, eye: SIDE_RAMPS.eye, horns: true, blade: null, runSpeed: 90 },
-  // 暗影仆从：兜帽、披风、一把黑刃
-  servant: { name: 'servant', H: 27, head: 0.26, build: 1.05, hem: 0.36, ramp: SIDE_RAMPS.servant, eye: SIDE_RAMPS.glow, hood: true, blade: C.STEEL, runSpeed: 100 },
+  shade: { name: 'shade', H: 30, head: 0.38, build: 1.3, hem: 0.2, ramp: SIDE_RAMPS.shade, eye: SIDE_RAMPS.eye, horns: true, blade: null,
+    runSpeed: 90, tatter: 4, tail: true, claws: true, fangs: true, shoulder: true, hornK: 1.35, wings: true },
+  servant: { name: 'servant', H: 33, head: 0.28, build: 1.05, hem: 0.36, ramp: SIDE_RAMPS.servant, eye: SIDE_RAMPS.glow, hood: true,
+    blade: SIDE_RAMPS.servant, edge: SIDE_RAMPS.glow, runSpeed: 100, tatter: 4, pauldron: true },
 };
 
 function createBipedFoe(spec, o) {
-  const H = spec.H, hs = spec.head, bw = spec.build, r = (hs * H) / 2;
-  const WPN = new Float64Array([0.9, spec.blade ? 0.42 * H : 0]);
+  const H = spec.H, hs = spec.head, bw = spec.build, r = (hs * H) / 2, hw = 0.14 * H * bw;
+  const WPN = new Float64Array([0.9, spec.blade ? 0.44 * H : 0]);
   const WRIST = new Float64Array(2);
   const IDLE = new Float64Array(16);
+  const US = new Float64Array(8), VS = new Float64Array(8);
   const poses = {};
   for (const name of Object.keys(FOE_KEYS)) poses[name] = poseFn(FOE_KEYS[name].pose, FOE_KEYS[name].blade, IDLE, H, WPN);
   const hero = createHero({
@@ -306,16 +437,70 @@ function createBipedFoe(spec, o) {
     parts: {
       eye: { ramp: spec.eye, layer: 'front', flat: true },
       horn: { ramp: spec.ramp, base: 3, layer: 'head' },
+      hornTip: { ramp: spec.ramp, base: 4, layer: 'head', flat: true },
       hood: { ramp: spec.ramp, layer: 'head' },
+      rim: { ramp: spec.ramp, base: 4, layer: 'body', flat: true },
       blade: { ramp: spec.blade ?? spec.ramp, layer: 'front' },
+      edge: { ramp: spec.edge ?? spec.eye, layer: 'front', flat: true },
     },
     add(fig, J, layer) {
       const f = fig.front, u = J.headU, v = J.headV;
+      if (layer === 'body') {
+        // 破成几条的暗影下摆：让剪影不是一根柱子
+        fig.z(0);
+        const n = spec.tatter ?? 0;
+        for (let i = 0; i < n; i++) {
+          const u0 = J.hipU - hw * 1.1 + (2.2 * hw * i) / n, u1 = u0 + (2.2 * hw) / n;
+          US[0] = u0; VS[0] = J.hipV + 0.02 * H; US[1] = u1; VS[1] = J.hipV + 0.02 * H;
+          US[2] = (u0 + u1) / 2 + (i % 2 ? 1 : -1) * 0.03 * H; VS[2] = 0.02 * H + (i % 2 ? 0.07 : 0.02) * H;
+          fig.poly(US, VS, 3, fig.part.rim === undefined ? fig.part.hood : fig.part.hood);
+        }
+        if (spec.tail) {                                          // 往上飘的尾焰：三段，越往上越细，尖端发亮
+          fig.capsule(J.hipU - hw * 1.2, J.hipV + 0.04 * H, J.hipU - hw * 2.8, J.hipV + 0.2 * H, r * 0.4, r * 0.16, fig.part.hood);
+          fig.capsule(J.hipU - hw * 2.8, J.hipV + 0.2 * H, J.hipU - hw * 3.4, J.hipV + 0.46 * H, r * 0.18, r * 0.07, fig.part.horn);
+          fig.capsule(J.hipU - hw * 3.4, J.hipV + 0.46 * H, J.hipU - hw * 3.0, J.hipV + 0.66 * H, r * 0.08, r * 0.03, fig.part.hornTip);
+        }
+        if (spec.shoulder) {                                      // 肩刺：两根朝后上方翘的刺，把上身的剪影撑开
+          fig.z(J.sz);
+          fig.capsule(J.chestU - hw * 0.5, J.chestV + 0.02 * H, J.chestU - hw * 1.5, J.chestV + 0.13 * H, r * 0.3, r * 0.12, fig.part.horn);
+          fig.capsule(J.chestU - hw * 1.5, J.chestV + 0.13 * H, J.chestU - hw * 1.9, J.chestV + 0.2 * H, r * 0.12, r * 0.03, fig.part.hornTip);
+          fig.z(0);
+        }
+        if (spec.wings) {                                         // 小蝠翼：两片朝后上方的膜翼 + 一根亮色翼骨
+          const su = J.chestU - hw * 0.7, sv = J.chestV + 0.08 * H;
+          fig.z(-3);
+          US[0] = su; VS[0] = sv;
+          US[1] = su - hw * 2.6; VS[1] = sv + 0.3 * H;
+          US[2] = su - hw * 2.0; VS[2] = sv + 0.02 * H;
+          fig.poly(US, VS, 3, fig.part.hood);
+          US[1] = su - hw * 1.6; VS[1] = sv + 0.34 * H;
+          US[2] = su - hw * 2.6; VS[2] = sv + 0.14 * H;
+          fig.poly(US, VS, 3, fig.part.horn);
+          fig.z(0);
+          fig.capsule(su, sv, su - hw * 2.6, sv + 0.3 * H, 0.8, 0.4, fig.part.hornTip);
+          fig.capsule(su, sv, su - hw * 1.6, sv + 0.34 * H, 0.7, 0.3, fig.part.hornTip);
+        }
+        if (spec.pauldron) {                                      // 肩甲 + 腰链
+          fig.z(J.sz);
+          fig.ellipse(J.chestU - 0.02 * H, J.chestV + 0.03 * H, r * 0.62, r * 0.42, fig.part.rim, 0);
+          fig.z(0);
+          fig.capsule(J.hipU - hw * 1.05, J.hipV + 0.05 * H, J.hipU + hw * 1.02, J.hipV + 0.05 * H, 0.7, 0.7, fig.part.rim);
+        }
+      }
       if (layer === 'head') {
         fig.z(0);
-        if (spec.horns) {
-          fig.capsule(u - r * 0.3, v + r * 0.7, u - r * 0.75, v + r * 1.35, r * 0.3, r * 0.1, fig.part.horn);
-          fig.capsule(u + r * 0.25, v + r * 0.75, u + r * 0.05, v + r * 1.4, r * 0.3, r * 0.1, fig.part.horn);
+        // 头顶与后脑的一道亮边：暗色怪在暗处也读得出轮廓
+        fig.capsule(u - r * 0.55, v + r * 0.72, u + r * 0.35, v + r * 0.9, 0.7, 0.7, fig.part.hornTip);
+        if (spec.horns) {                                         // 后弯的双角：暗色角身 + 亮色角尖（角越大越凶）
+          const k = spec.hornK ?? 1;
+          fig.capsule(u - r * 0.3, v + r * 0.7, u - r * 0.85 * k, v + r * 1.3 * k, r * 0.34, r * 0.22, fig.part.horn);
+          fig.capsule(u - r * 0.85 * k, v + r * 1.3 * k, u - r * 1.25 * k, v + r * 1.55 * k, r * 0.22, r * 0.06, fig.part.hornTip);
+          fig.capsule(u + r * 0.3, v + r * 0.75, u + r * 0.05 * k, v + r * 1.35 * k, r * 0.32, r * 0.2, fig.part.horn);
+          fig.capsule(u + r * 0.05 * k, v + r * 1.35 * k, u - r * 0.3 * k, v + r * 1.62 * k, r * 0.2, r * 0.06, fig.part.hornTip);
+          if (k > 1) {                                            // 第二对小角：长在耳后，让头的剪影更碎更凶
+            fig.capsule(u - r * 0.75, v + r * 0.2, u - r * 1.3, v + r * 0.5, r * 0.2, r * 0.1, fig.part.horn);
+            fig.capsule(u - r * 1.3, v + r * 0.5, u - r * 1.55, v + r * 0.8, r * 0.1, r * 0.03, fig.part.hornTip);
+          }
         }
         if (spec.hood) {
           fig.solid(0.95);
@@ -323,17 +508,35 @@ function createBipedFoe(spec, o) {
           else fig.ellipse(u - r * 0.06, v + r * 0.76, r * 1.1, r * 0.52, fig.part.hood, 0);
           fig.solid(0);
           fig.capsule(u - r * 0.45, v + r * 0.95, u - r * 1.35, v + r * 0.55, r * 0.42, r * 0.14, fig.part.hood);
+          fig.capsule(u + r * 0.2, v + r * 1.0, u + r * 0.75, v + r * 0.72, r * 0.3, r * 0.1, fig.part.hornTip);   // 兜帽尖
         }
+        // 眉骨：压住眼睛，让脸有怒意
+        fig.capsule(u + r * 0.1, v + r * 0.42, u + r * 0.7, v + r * 0.3, r * 0.2, r * 0.12, fig.part.hood);
       }
       if (layer === 'front' && f > -0.25) {
-        // 发光的眼睛：画在头的前半边（朝向的一侧）
+        // 发光的眼睛：画在头的前半边（朝向的一侧），两点一线
         fig.z(0);
-        fig.capsule(u + r * 0.28, v + r * 0.1, u + r * 0.62, v + r * 0.06, 0.8, 0.8, fig.part.eye);
+        fig.capsule(u + r * 0.24, v + r * 0.12, u + r * 0.6, v + r * 0.05, r * 0.16, r * 0.16, fig.part.eye);
+        fig.ellipse(u + r * 0.36, v + r * 0.1, r * 0.1, r * 0.1, fig.part.edge, 0);
+        if (spec.fangs) {                                         // 一排尖牙：一条暗色嘴角 + 三根朝下的亮牙
+          fig.capsule(u + r * 0.16, v - r * 0.4, u + r * 0.84, v - r * 0.34, r * 0.12, r * 0.1, fig.part.hood);
+          for (let i = 0; i < 3; i++) {
+            const fu = u + r * (0.28 + i * 0.22), fv = v - r * 0.44;
+            fig.capsule(fu, fv, fu + r * 0.05, fv - r * (0.3 - i * 0.06), r * 0.1, r * 0.02, fig.part.hornTip);
+          }
+        }
+        if (spec.claws) {                                         // 爪尖
+          const hu = fig.joint.eu, hv = fig.joint.ev;
+          fig.z(J.sz);
+          for (let i = -1; i <= 1; i++) fig.capsule(hu + i * 1.4, hv, hu + i * 2.0 + 1.0, hv + 3.4, 0.6, 0.2, fig.part.hornTip);
+          fig.z(0);
+        }
         if (spec.blade) {
           const hu = fig.joint.eu, hv = fig.joint.ev, a = WPN[0], L = WPN[1];
           WRIST[0] = hu; WRIST[1] = hv;
           fig.z(J.sz);
-          fig.capsule(hu, hv, hu + Math.cos(a) * L, hv + Math.sin(a) * L, 1.25, 0.6, fig.part.blade);
+          fig.capsule(hu, hv, hu + Math.cos(a) * L, hv + Math.sin(a) * L, 1.35, 0.6, fig.part.blade);
+          fig.capsule(hu + Math.cos(a) * L * 0.45, hv + Math.sin(a) * L * 0.45, hu + Math.cos(a) * L, hv + Math.sin(a) * L, 0.4, 0.25, fig.part.edge);   // 幽绿刃口（只在外半段）
           fig.z(0);
         }
       }
@@ -350,32 +553,67 @@ function createBipedFoe(spec, o) {
     act(name, dur) { hero.act(name, dur, { air: true }); },
     update(dt, a) { hero.update(dt, a); },
     draw(r) { hero.draw(r); },
+    /** 眼睛的光晕（画在 fx 上） */
+    glow(r) {
+      const hx = Math.round(hero.x), hy = Math.round(hero.y);
+      r.fx.style({ z: 0, lit: false, blend: 'add', gain: 1.2 });
+      r.fx.glow(hx + (hero.facing >= 0 ? r * 0.4 : -r * 0.4), hy - H * (1 - hs * 0.45), 6 + r * 0.5, spec.eye[2], 0.35);
+      r.fx.glow(hx, hy - H * 0.55, H * 0.55, spec.ramp[3], 0.14);          // 身上一圈幽光：暗处也读得出轮廓
+    },
   };
 }
 
-/** 荆棘兽：四足，背上一排苔绿的刺，绿眼。蓄力时后坐、压低，突进时伸长。 */
+/** 荆棘兽：四足，背上一排两段色的刺，獠牙、苔背、尾刺，绿眼。蓄力时后坐、压低，突进时伸长。 */
 function createThornBeast(o) {
-  const L = 26, HALF = 5.5, CYCLE = (2 * HALF) / 0.58;
+  const L = 42, HALF = 8.5, CYCLE = (2 * HALF) / 0.58;
   const R = createQuadruped({
     L, coat: SIDE_RAMPS.thorn, belly: SIDE_RAMPS.briar, dark: SIDE_RAMPS.thorn, outline: C.INK,
-    legs: 0.36, girth: 0.5, headSize: 0.2, neck: 0.12, snout: 0.8, ears: 'round', earLen: 0.7, tailLen: 0.22, tailW: 0.05,
+    legs: 0.34, girth: 0.46, headSize: 0.22, neck: 0.14, snout: 0.85, ears: 'round', earLen: 0.8, tailLen: 0.3, tailW: 0.06,
     z: Z.ACTOR, name: 'thorn',
-    parts: { spike: { ramp: SIDE_RAMPS.briar, layer: 'body' }, eye: { ramp: SIDE_RAMPS.glow, layer: 'head', flat: true } },
+    parts: {
+      spike: { ramp: SIDE_RAMPS.briar, layer: 'body' }, spikeTip: { ramp: SIDE_RAMPS.briar, base: 4, layer: 'body', flat: true },
+      rot: { ramp: SIDE_RAMPS.glow, layer: 'body', flat: true },
+      eye: { ramp: SIDE_RAMPS.glow, layer: 'head', flat: true }, tusk: { ramp: SIDE_RAMPS.briar, base: 4, layer: 'head', flat: true },
+    },
     add(fig, J, layer) {
       if (layer === 'body') {
-        for (let i = 0; i < 6; i++) {
-          const u = J.bodyU - L * 0.36 + i * (L * 0.145), top = J.backV - 1.5 - Math.abs(i - 2.5) * 0.5;
-          fig.capsule(u, top, u - 1.6, top + 4.5, 1.5, 0.4, fig.part.spike);
+        // 苔背：一整块深绿，压在背上
+        fig.ellipse(J.bodyU - L * 0.04, J.backV - 3, L * 0.36, 4.2, fig.part.spike, 0);
+        // 背刺：主排十一根，中间最高、奇数根再高一点 → 锯齿状剪影；刺身暗、刺尖亮
+        for (let i = 0; i < 11; i++) {
+          const k = i / 10, u = J.bodyU - L * 0.42 + k * L * 0.84, h = 5 + 7.5 * Math.sin(k * Math.PI) + (i % 2 ? 1.8 : 0);
+          const top = J.backV - 2 - Math.abs(i - 5) * 0.5;
+          fig.capsule(u, top, u - 2.4, top + h * 0.6, 2.2, 1.4, fig.part.spike);
+          fig.capsule(u - 2.4, top + h * 0.6, u - 4.6, top + h, 1.4, 0.3, fig.part.spikeTip);
         }
+        // 肩峰：前肩两根朝后的大刺，把前半身撑起来
+        const su = J.bodyU + L * 0.3, sv = J.backV - 1;
+        fig.capsule(su, sv, su - 3.5, sv + 6, 2.6, 1.6, fig.part.spike);
+        fig.capsule(su - 3.5, sv + 6, su - 7, sv + 11, 1.6, 0.4, fig.part.spikeTip);
+        // 肋侧的腐斑：几点幽绿，让身体在暗处也有细节
+        for (let i = 0; i < 4; i++) fig.ellipse(J.bodyU - L * 0.28 + i * L * 0.17, J.bodyV + (i % 2 ? 1 : -1.5), 1.2, 1, fig.part.rot, 0);
+        // 尾刺：尾巴末端两根
+        fig.capsule(J.tailU, J.tailV + 1, J.tailU - L * 0.1, J.tailV + 5, 1.8, 0.4, fig.part.spikeTip);
+        fig.capsule(J.tailU - L * 0.06, J.tailV, J.tailU - L * 0.15, J.tailV + 1.5, 1.5, 0.3, fig.part.spikeTip);
       } else if (layer === 'head') {
-        fig.ellipse(J.headU + J.headR * 0.35, J.headV + J.headR * 0.2, 1, 1, fig.part.eye, 0);
+        const hr = J.headR, hu = J.headU, hv = J.headV;
+        // 眉骨压住眼睛：凶相
+        fig.capsule(hu + hr * 0.05, hv + hr * 0.62, hu + hr * 0.75, hv + hr * 0.38, hr * 0.24, hr * 0.16, fig.part.spike);
+        fig.ellipse(hu + hr * 0.38, hv + hr * 0.18, hr * 0.2, hr * 0.17, fig.part.eye, 0);
+        // 额角：朝后上方的一根
+        fig.capsule(hu - hr * 0.1, hv + hr * 0.8, hu - hr * 0.75, hv + hr * 1.5, hr * 0.3, hr * 0.16, fig.part.spike);
+        fig.capsule(hu - hr * 0.75, hv + hr * 1.5, hu - hr * 1.1, hv + hr * 1.95, hr * 0.16, hr * 0.04, fig.part.tusk);
+        // 下颚 + 獠牙：嘴角往上翘的大牙 + 门牙
+        fig.capsule(hu + hr * 0.3, hv - hr * 0.72, hu + hr * 1.25, hv - hr * 0.62, hr * 0.3, hr * 0.22, fig.part.spike);
+        fig.capsule(hu + hr * 0.95, hv - hr * 0.55, hu + hr * 1.7, hv + hr * 0.3, hr * 0.24, hr * 0.06, fig.part.tusk);
+        fig.capsule(hu + hr * 0.55, hv - hr * 0.78, hu + hr * 0.62, hv - hr * 1.1, hr * 0.14, hr * 0.04, fig.part.tusk);
       }
     },
   });
   const p = R.pose, s = { x: 0, y: 0, t: 0, phase: 0, f: 1 };
   const A = { name: '', t: 0, dur: 1 };
   return {
-    R, H: L * 0.8, list: R.fig.G.list, flash: true,
+    R, H: L * 0.7, list: R.fig.G.list, flash: true,
     get x() { return s.x; }, get y() { return s.y; },
     reset(x, y, facing = 1) { s.x = x; s.y = y; s.f = facing; A.name = ''; R.build(); },
     act(name, dur) { A.name = name; A.t = 0; A.dur = Math.max(0.01, dur); },
@@ -401,27 +639,69 @@ function createThornBeast(o) {
       R.build();
     },
     draw(r) { R.draw(r, s.x, s.y, Z.ACTOR); },
+    glow(r) {
+      r.fx.style({ z: 0, lit: false, blend: 'add', gain: 1.2 });
+      r.fx.glow(Math.round(s.x) + s.f * L * 0.42, Math.round(s.y) - L * 0.42, 5, 0x8cf07c, 0.2);
+    },
   };
 }
 
-/** 腐蝇：几像素的小飞虫，直接画在 fx 上（不受光，自己发一点绿光） */
+/** 腐蝇：三节腹部（带发光环）+ 胸 + 头（红眼、大颚）+ 四片翅膀 + 尾针（直接画在 fx 上，自己发一点绿光） */
 function createRotFly() {
   const s = { x: 0, y: 0, f: 1, t: 0, wing: 0 };
   return {
-    H: 8, list: null, flash: false,
+    H: 13, list: null, flash: false,
     get x() { return s.x; }, get y() { return s.y; },
     reset(x, y, facing = 1) { s.x = x; s.y = y; s.f = facing; },
     act() {},
-    update(dt, a) { s.t += dt; s.x = a.x; s.y = a.y; s.f = a.facing; s.wing = (s.t * 22) % 1; },
+    update(dt, a) { s.t += dt; s.x = a.x; s.y = a.y; s.f = a.facing; s.wing = (s.t * 24) % 1; },
     draw(r, flash = 0) {
-      const x = Math.round(s.x), y = Math.round(s.y), f = s.f, w = flash > 0;
-      r.fx.style({ z: Z.ACTOR - 0.004, lit: false, blend: 'alpha', gain: 1 });
-      r.fx.rect(x - 2, y - 2, 4, 3, w ? 0xffffff : 0x1c3a26, 1);                    // 身体
-      r.fx.rect(x + (f > 0 ? 2 : -3), y - 3, 2, 2, w ? 0xffffff : 0x2a5a34, 1);     // 头
-      r.fx.rect(x + (f > 0 ? 3 : -3), y - 3, 1, 1, 0xe0ffd0, 1);                     // 眼
-      r.fx.style({ z: Z.ACTOR - 0.004, lit: false, blend: 'add', gain: 1.1 });
-      r.fx.rect(x - 1, y - (s.wing < 0.5 ? 5 : 0), 3, 3, 0x8cd070, 0.5);             // 翅膀（两帧）
-      r.fx.glow(x, y - 1, 7, 0x8cd070, 0.25);
+      const x = Math.round(s.x), y = Math.round(s.y), f = s.f > 0 ? 1 : -1, w = flash > 0;
+      const W = w ? 0xffffff : 0;
+      const A = { z: Z.ACTOR - 0.004, lit: false, blend: 'alpha', gain: 1 };
+      const bob = Math.round(Math.sin(s.t * 9) * 0.8);
+      r.fx.style(A);
+      // 腹：三节，一节比一节小
+      const bx = x - f * 6;
+      r.fx.rect(bx - 3, y - 3 + bob, 6, 5, w ? W : 0x12281c, 1);
+      r.fx.rect(bx - 2, y - 2 + bob, 4, 3, w ? W : 0x1c3a26, 1);
+      r.fx.rect(bx - f * 4 - 2, y - 2 + bob, 4, 3, w ? W : 0x1c3a26, 1);
+      r.fx.rect(bx - f * 7 - 1, y - 1 + bob, 2, 2, w ? W : 0x2a5a34, 1);
+      r.fx.rect(bx - f * 9 - 1, y - 1 + bob, 2, 1, w ? W : 0x3c6a44, 1);            // 尾针
+      // 胸
+      r.fx.rect(x - 4, y - 4 + bob, 8, 7, w ? W : 0x12281c, 1);
+      r.fx.rect(x - 3, y - 3 + bob, 6, 5, w ? W : 0x1c3a26, 1);
+      r.fx.rect(x - 2, y - 4 + bob, 4, 1, w ? W : 0x3c6a44, 1);
+      // 头 + 大颚
+      const hx = x + f * 5;
+      r.fx.rect(hx - 2, y - 6 + bob, 5, 5, w ? W : 0x2a5a34, 1);
+      r.fx.rect(hx - 1, y - 5 + bob, 3, 3, w ? W : 0x3c6a44, 1);
+      r.fx.rect(hx + f * 3 - (f > 0 ? 0 : 1), y - 2 + bob, 1, 3, w ? W : 0x0c1a12, 1);
+      r.fx.rect(hx + f * 4 - (f > 0 ? 0 : 1), y + 0 + bob, 1, 2, w ? W : 0x0c1a12, 1);
+      r.fx.rect(hx + f * 2 - (f > 0 ? 0 : 1), y - 4 + bob, 2, 2, 0xe0ffd0, 1);      // 眼
+      r.fx.rect(hx + f * 2 - (f > 0 ? 0 : 1), y - 3 + bob, 1, 1, 0xff5040, 1);
+      // 腿：三对，垂在胸下
+      for (let i = 0; i < 3; i++) r.fx.rect(x - 3 + i * 3, y + 3 + bob, 1, 3 - (i === 1 ? 1 : 0), w ? W : 0x0c1a12, 1);
+      // 翅膀：前后两对，两帧（先画一层不透明膜，再叠一层加法高光）；上帧是斜着张开的两片
+      const up = s.wing < 0.5;
+      const wing = (col, a, hi) => {
+        for (let i = 0; i < 2; i++) {
+          const wx = x - 4 + i * 5, hgt = up ? 10 - i * 2 : 2;
+          for (let j = 0; j < hgt; j++) {
+            const k = j / hgt, ww = k < 0.55 ? 4 : k < 0.85 ? 3 : 2, ox = k < 0.55 ? 0 : (i ? 1 : -1) * (k < 0.85 ? 1 : 2);
+            r.fx.rect(wx + ox, y - 5 + bob - j, ww, 1, col, a);
+          }
+          if (hi) r.fx.rect(wx + (i ? 3 : 0), y - 5 + bob - hgt + 1, 1, hgt - 1, 0xc8ffa0, hi);
+        }
+      };
+      r.fx.style(A);
+      wing(w ? 0xffffff : 0x2a5a3a, 0.85, 0);
+      r.fx.style({ z: Z.ACTOR - 0.004, lit: false, blend: 'add', gain: 1.0 });
+      wing(0x8cd070, 0.28, 0.5);
+      // 腹部发光环 + 整体光晕
+      r.fx.rect(bx - 1, y - 2 + bob, 2, 2, 0x8cf07c, 0.85);
+      r.fx.rect(bx - f * 4 - 1, y - 1 + bob, 2, 1, 0x8cf07c, 0.7);
+      r.fx.glow(x, y - 2, 9, 0x8cd070, 0.18);
     },
   };
 }
@@ -432,10 +712,90 @@ function createRotFly() {
  * @returns {{ kind: string, w: number, h: number, fly: boolean, body: any }}
  */
 export function createSideFoe(kind, o = {}) {
-  if (kind === 'thorn') return { kind, w: 24, h: 17, fly: false, body: createThornBeast(o) };
-  if (kind === 'fly') return { kind, w: 9, h: 9, fly: true, body: createRotFly() };
+  if (kind === 'thorn') return { kind, w: 38, h: 28, fly: false, body: createThornBeast(o) };
+  if (kind === 'fly') return { kind, w: 16, h: 13, fly: true, body: createRotFly() };
   const spec = FOE_SPECS[kind];
   if (!spec) throw new Error(`createSideFoe: unknown kind ${kind}`);
-  const w = kind === 'shade' ? 11 : 11;
-  return { kind, w, h: spec.H, fly: false, body: createBipedFoe(spec, o) };
+  return { kind, w: 15, h: spec.H, fly: false, body: createBipedFoe(spec, o) };
+}
+
+// ── 女巫（第六关 BOSS 的第一形态）：王后的钟形长裙 + 铁冠 + 一根顶着幽绿魔球的法杖 ──────────
+export function createSideWitch(o = {}) {
+  const H = 44, hs = 0.27, bw = 0.95, limb = 1.1, r = (hs * H) / 2, hw = 0.14 * H * bw;
+  const WPN = new Float64Array([1.25, 0.6 * H]);                 // 法杖：角度 / 长度
+  const WRIST = new Float64Array(2);
+  const IDLE = new Float64Array(16);
+  const US = new Float64Array(8), VS = new Float64Array(8);
+  const DETAIL = { cuff: C.GOWN_VIOLET, cuffBase: 4, trim: C.GOWN_VIOLET, trimBase: 1, shine: C.HAIR_BLACK, shineBase: 3, limb };
+  const poses = {};
+  for (const name of Object.keys(FOE_KEYS)) poses[name] = poseFn(FOE_KEYS[name].pose, FOE_KEYS[name].blade, IDLE, H, WPN);
+  const hero = createHero({
+    H, head: hs, build: bw, hem: 0.03, folds: 3, limb,
+    skin: C.SKIN_PALE, top: C.GOWN_VIOLET, legs: C.GOWN_VIOLET, shoes: C.GOWN_VIOLET, hair: C.HAIR_BLACK,
+    outline: C.INK, brow: C.HAIR_BLACK[0], face: true, z: Z.ACTOR, name: 'witch', machine: 'body',
+    states: { runSpeed: 60, half: 0.27, stance: 0.4, lift: 0.2, kick: 0.7, anticipate: 0, land: 6, blend: 2, apex: 90, hardVy: 420, poses },
+    parts: {
+      crown: { ramp: C.CROWN_IRON, layer: 'head' }, collar: { ramp: C.GOWN_VIOLET, layer: 'body' },
+      skirt: { ramp: C.GOWN_VIOLET, layer: 'body' }, brooch: { ramp: C.GOLD, base: 2, layer: 'body', flat: true },
+      staff: { ramp: C.WOOD_SHAFT, layer: 'front' }, orb: { ramp: SIDE_RAMPS.glow, layer: 'front', flat: true },
+      eyeGlow: { ramp: SIDE_RAMPS.glow, layer: 'head', flat: true },
+      ...detailParts(DETAIL),
+    },
+    add(fig, J, layer) {
+      drawDetail(fig, J, layer, hero.R.dims, DETAIL);
+      const u = J.headU, v = J.headV, f = fig.front, side = 1 - Math.abs(f);
+      if (layer === 'back' && f >= 0.5) {
+        fig.z(0);
+        fig.capsule(u, v - r * 0.2, u, v - r * 0.3 - 0.34 * H, r * 1.0, r * 0.8, fig.part.hair);
+      }
+      if (layer === 'body') {
+        // 钟形长裙：从腰一直铺到地上
+        fig.z(0); fig.solid(1.15 * bw);
+        US[0] = J.hipU - hw * 0.95; VS[0] = J.hipV + 0.06 * H;
+        US[1] = J.hipU + hw * 0.95; VS[1] = J.hipV + 0.06 * H;
+        US[2] = J.hipU + (hw + 0.13 * H) * (1.15 - 0.4 * side); VS[2] = 0.04 * H;
+        US[3] = J.hipU - (hw + 0.15 * H) * (1.2 - 0.4 * side); VS[3] = 0.02 * H;
+        fig.poly(US, VS, 4, fig.part.skirt);
+        fig.solid(0);
+        // 裙摆的暗边：让长裙的轮廓在夜里也读得出来
+        fig.capsule(J.hipU - (hw + 0.15 * H) * (1.2 - 0.4 * side), 0.03 * H, J.hipU + (hw + 0.13 * H) * (1.15 - 0.4 * side), 0.05 * H, 0.8, 0.8, fig.part.collar);
+        if (f > -0.2) fig.ellipse(J.chestU + 0.01 * H, J.chestV - 0.02 * H, 1.4, 1.4, fig.part.brooch, 0);
+      }
+      if (layer === 'head') {
+        fig.z(0);
+        if (f < 0.5) {
+          const cu = -0.6 * r * side, rr = 0.62 * r + 0.34 * r * (1 - side);
+          fig.capsule(u + cu, v + r * 0.05, u + cu - 0.15 * r * side, v - r * 0.3 - 0.34 * H, rr, rr * 0.68, fig.part.hair);
+        }
+        fig.solid(0.95);
+        fig.ellipse(u, v + r * 0.84, r * 0.98, r * 0.2, fig.part.crown, 0);
+        fig.solid(0);
+        fig.capsule(u, v + r * 0.95, u, v + r * 1.9, r * 0.3, r * 0.08, fig.part.crown);
+        for (const s of [1, -1]) { fig.z(s * r * 0.58); fig.capsule(u, v + r * 0.9, u, v + r * 1.6, r * 0.28, r * 0.08, fig.part.crown); }
+        fig.z(0);
+        if (f > -0.2) fig.ellipse(u + r * 0.42, v + r * 0.08, 0.9, 0.9, fig.part.eyeGlow, 0);     // 施法时眼睛发绿光
+      }
+      if (layer === 'front') {
+        const hu = fig.joint.eu, hv = fig.joint.ev, a = WPN[0], L = WPN[1];
+        WRIST[0] = hu; WRIST[1] = hv;
+        fig.z(J.sz);
+        fig.capsule(hu - Math.cos(a) * 3, hv - Math.sin(a) * 3, hu + Math.cos(a) * L, hv + Math.sin(a) * L, 0.9, 0.8, fig.part.staff);
+        fig.ellipse(hu + Math.cos(a) * (L + 1.5), hv + Math.sin(a) * (L + 1.5), 2.2, 2.2, fig.part.orb, 0);
+        fig.z(0);
+      }
+    },
+    cloth: { joint: 'neck', ramp: C.GOWN_VIOLET, n: 8, seg: 2.6, w0: 9, w1: 4, gravity: 120, drag: 3, wind: 4, carry: 0.9, rise: 8, flutter: 14, z: Z.ACTOR + 0.004, knot: false },
+    ground: o.ground,
+  });
+  const api = makeHeroApi(hero, WPN, WRIST, 'witch', H);
+  hero.reset(0, 0, 1);
+  IDLE.set(hero.states.vec);
+  api.blade();
+  api.flash = true;
+  /** 魔球的光晕（画在 fx 上）；t 越大越亮（施法时） */
+  api.glow = (r, k = 0.3) => {
+    r.fx.style({ z: 0, lit: false, blend: 'add', gain: 1.3 });
+    r.fx.glow(api.tip[0], api.tip[1], 8 + 10 * k, 0x8cf07c, 0.3 + 0.5 * k);
+  };
+  return api;
 }

@@ -7,7 +7,7 @@ import { detailParts, drawDetail } from './detail.js';
 
 /** @param {{ H?: number, actor?: object }} [o] */
 export function createSnow(o = {}) {
-  const H = o.H ?? 32, hs = 0.34, bw = 0.96, limb = 1.14;
+  const H = o.H ?? 38, hs = 0.34, bw = 0.96, limb = 1.14;
   const hr = (hs * H) / 2;
   const hipV0 = (H - 2 * hr) * 0.47 + 0.5, shV0 = H - 2 * hr - 0.01 * H;
   const hemV = Math.max(0.5, 0.06 * H), waistV = Math.max(hipV0 + 0.04 * H, hemV + 0.02 * H);

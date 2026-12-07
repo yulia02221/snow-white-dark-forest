@@ -1,7 +1,7 @@
 // src/game/levels/level1.js — 第一关「城堡回廊迷宫」：潜行穿过王后城堡的回廊，躲过巡逻的卫兵，从东侧小门逃进森林。
 // 做法沿用参考骨架：ASCII 地图 → parseGrid（8 px 瓦片）→ bakeScene（地板 / 3/4 墙体 / 摆设 / 烘焙光）→ createStage。
 import {
-  bakeScene, parseGrid, TILE, Z, rampAt, buildPalette, registerPalette, hexToLinear,
+  bakeScene, parseGrid, TILE, Z, rampAt, buildPalette, registerPalette, hexToLinear, hash2,
   createMasonry, blockNormal, BLOCK_N, textureStep, emisGIOcc, shapeNormals, bakeOcclusion,
   createLife, createLamp,
 } from '../../../engine/pixelcore.js';
@@ -93,7 +93,7 @@ export function createLevel1(app, ctx) {
     return {
       id: def.id, actor: createGuard(), route, wp: 1, dir: 1,
       x: route[0].x, y: route[0].y, vx: 0, vy: 0, ang: Math.PI / 2,
-      state: 'patrol', susp: 0, lostT: 0, lookT: 0, frenzy: false, sawHide: null,
+      state: 'patrol', susp: 0, lostT: 0, lookT: 0, frenzy: false, sawHide: null, popT: 0,
       tx: route[0].x, ty: route[0].y, seed: i * 1.7,
     };
   });
@@ -125,7 +125,66 @@ export function createLevel1(app, ctx) {
     g.ang += Math.abs(d) < m ? d : Math.sign(d) * m;
   }
   function alertAll(x, y, r) {
-    for (const g of guards) if (Math.hypot(g.x - x, g.y - y) < r) { g.state = 'alert'; g.lostT = 0; g.frenzy = true; }
+    for (const g of guards) if (Math.hypot(g.x - x, g.y - y) < r && g.state !== 'alert') { g.state = 'alert'; g.lostT = 0; g.frenzy = true; alertFx(g); }
+  }
+
+  // ── 特效：被发现 / 被抓 / 拉杆的像素爆发 ────────────────────────────────────────────────
+  // 配色走「白芯 → 主色 → 暗边」三段，冲击的前一两帧最大；不做平滑淡出，只按档位掉色、变细、断开。
+  const FX = { parts: [], rings: [], flash: 0, flashCol: 0xff4030 };
+  const DARK = { 0xff4030: 0x7a1418, 0xffd040: 0x8a5a10, 0x7ae0a0: 0x1e6a48, 0xffe08a: 0x8a6a20, 0xbfc8ff: 0x4a5290 };
+  function fxRing(x, y, r0, r1, life, col, w = 2, squash = 1) {
+    if (FX.rings.length < 24) FX.rings.push({ x, y, r0, r1, life, t: 0, col, w, squash });
+  }
+  function fxSpark(x, y, n, col, speed, life, dir = 0, spread = Math.PI * 2) {
+    const seed = FX.parts.length + n * 13 + Math.round(x);
+    for (let i = 0; i < n && FX.parts.length < 160; i++) {
+      const an = dir + (hash2(i, seed, 3) - 0.5) * spread, sp = speed * (0.35 + 0.85 * hash2(i, seed, 5));
+      FX.parts.push({
+        x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0,
+        life: life * (0.55 + 0.7 * hash2(i, seed, 7)), col, size: hash2(i, seed, 11) < 0.3 ? 2 : 1,
+      });
+    }
+  }
+  function fxFlash(col, a) { if (a > FX.flash) { FX.flash = a; FX.flashCol = col; } }
+  /** 卫兵按下警报：双层冲击环 + 放射火花 + 全屏红闪 + 镜头震 + 「！」弹跳 */
+  function alertFx(g) {
+    g.popT = 0.36;
+    fxRing(g.x, g.y - 10, 2, 30, 0.34, 0xff4030, 3, 0.72);
+    fxRing(g.x, g.y - 10, 2, 18, 0.22, 0xff4030, 2, 0.72);
+    fxSpark(g.x, g.y - 10, 18, 0xff4030, 190, 0.42);
+    fxSpark(g.x, g.y - 10, 8, 0xffd040, 120, 0.3);
+    fxFlash(0xff4030, 0.6);
+  }
+  function fxUpdate(dt) {
+    FX.flash = Math.max(0, FX.flash - dt * 3.4);
+    for (let i = FX.parts.length - 1; i >= 0; i--) {
+      const p = FX.parts[i];
+      p.t += dt;
+      if (p.t >= p.life) { FX.parts.splice(i, 1); continue; }
+      const drag = Math.exp(-5.5 * dt);
+      p.vx *= drag; p.vy *= drag;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    for (let i = FX.rings.length - 1; i >= 0; i--) {
+      const g = FX.rings[i];
+      g.t += dt;
+      if (g.t >= g.life) FX.rings.splice(i, 1);
+    }
+    for (const g of guards) if (g.popT > 0) g.popT = Math.max(0, g.popT - dt);
+  }
+  function fxDraw(r, cam) {
+    for (const g of FX.rings) {
+      const k = g.t / g.life, e = 1 - (1 - k) * (1 - k) * (1 - k), rad = g.r0 + (g.r1 - g.r0) * e;
+      const w = k < 0.22 ? g.w + 1 : k < 0.6 ? g.w : Math.max(1, g.w - 1);
+      const col = k < 0.16 ? 0xffffff : k < 0.6 ? g.col : DARK[g.col] ?? g.col;
+      r.fx.ring(g.x, g.y, rad, w, col, k < 0.6 ? 1 : k < 0.85 ? 0.6 : 0.3, g.squash);
+    }
+    for (const p of FX.parts) {
+      const k = p.t / p.life, s = k < 0.3 ? p.size : 1;
+      const col = k < 0.14 ? 0xffffff : k < 0.55 ? p.col : DARK[p.col] ?? p.col;
+      r.fx.rect(Math.round(p.x), Math.round(p.y), s, s, col, k < 0.6 ? 1 : k < 0.85 ? 0.6 : 0.3);
+    }
+    if (FX.flash > 0.01) r.fx.rect(Math.floor(cam.x), Math.floor(cam.y), app.width, app.height, FX.flashCol, Math.min(0.42, FX.flash * 0.42));
   }
 
   const stage = createStage(app, ctx, {
@@ -454,6 +513,7 @@ export function createLevel1(app, ctx) {
 
     onUpdate(dt, a, st) {
       t += dt;
+      fxUpdate(dt);
       life.update(dt, st.cam);
       const pressed = a.input.pressed('interact') && !ctx.blocked;
       const peekHeld = (a.input.down('peek') || a.input.down('slide')) && !ctx.blocked;
@@ -484,15 +544,21 @@ export function createLevel1(app, ctx) {
       else if (!lever.pulled && Math.hypot(lever.x - st.heroX, lever.y - st.heroY) < 16) prompt = '拉下拉杆';
       ctx.prompt(prompt, 'E');
       if (pressed) {
-        if (hidden) { hidden = null; heroEntry.e.on = true; ctx.sfx('door'); }
+        if (hidden) { hidden = null; heroEntry.e.on = true; ctx.sfx('door'); fxSpark(hide.x, hide.y - 6, 8, 0xbfc8ff, 70, 0.3); }
         else if (hide) {
           hidden = hide; heroEntry.e.on = false; st.heroVx = 0; st.heroVy = 0; ctx.sfx('door');
+          fxRing(hide.x, hide.y - 6, 2, 16, 0.26, 0xbfc8ff, 2, 0.6);
+          fxSpark(hide.x, hide.y - 6, 10, 0xbfc8ff, 80, 0.32);
           for (const g of guards) {
             if (g.state === 'alert' && Math.hypot(g.x - st.heroX, g.y - st.heroY) < 70 && grid.los(g.x, g.y - 10, hide.x, hide.y)) g.sawHide = hide;
           }
           if (!said.hide) { said.hide = true; ctx.hint('躲好了。守卫走过不会发现你；再按 <b>E</b> 出来', 5); }
         } else if (!lever.pulled && Math.hypot(lever.x - st.heroX, lever.y - st.heroY) < 16) {
           lever.pulled = true; gate.open = true; ctx.sfx('door'); ctx.sfx('hit', { gain: 0.6 });
+          fxRing(lever.x, lever.y - 6, 2, 26, 0.32, 0xffe08a, 3, 0.7);
+          fxSpark(lever.x, lever.y - 6, 20, 0xffe08a, 170, 0.45);
+          fxSpark(lever.x, lever.y - 6, 10, 0xff4030, 110, 0.35);
+          fxFlash(0xffe08a, 0.35); st.cam.shake(0.5);
           ctx.objective(GATE_OBJ);
           ctx.hint('闸门开了——铁门的声音会引来守卫，先躲好等他们走开', 6);
           for (let cy = gate.y0; cy <= gate.y1; cy++) for (let cx = gate.x0; cx <= gate.x1; cx++) grid.set(cx, cy, 0);
@@ -512,6 +578,8 @@ export function createLevel1(app, ctx) {
       for (const it of items) if (!it.taken && Math.hypot(it.x - st.heroX, it.y - st.heroY) < 13) {
         it.taken = true; breath = 1; for (const g of guards) g.susp = 0;
         ctx.sfx('pickup'); ctx.audio.chime('good');
+        fxRing(it.x, it.y - 5, 2, 22, 0.3, 0x7ae0a0, 2, 0.7);
+        fxSpark(it.x, it.y - 5, 16, 0x7ae0a0, 150, 0.42);
         ctx.toast(`${it.name}：屏息回满，守卫的怀疑也散了`);
       }
 
@@ -536,7 +604,7 @@ export function createLevel1(app, ctx) {
       const hx = st.heroX, hy = st.heroY;
       for (const g of guards) {
         if (dbgFreeze) { g.actor.step(dt, g.x, g.y, 0, 0); g.actor.s.aim = nearestLight(g.x, g.y); continue; }   // TEMP-DEBUG
-        const ex = g.x, ey = g.y - 10;
+        const ex = g.x, ey = g.y - 10, was = g.state;
         const sees = !hidden && (grid.sees(ex, ey, g.ang, VIEW_HALF, VIEW_RANGE, hx, hy - 8) || grid.sees(ex, ey, g.ang, 1.5, 18, hx, hy - 8));
         if (g.state !== 'alert') g.susp = Math.max(0, Math.min(1, g.susp + (sees ? dt / SUSPECT_TIME : -dt * 0.8)));
         let moving = false;
@@ -544,8 +612,13 @@ export function createLevel1(app, ctx) {
           if (g.susp > 0.3) { g.state = 'suspect'; g.vx = 0; g.vy = 0; }
           else {
             const p = g.route[g.wp];
-            if (walkTo(g, p.x, p.y, PATROL, dt)) { if (g.wp + g.dir < 0 || g.wp + g.dir >= g.route.length) g.dir = -g.dir; g.wp += g.dir; }
-            else moving = true;
+            // 走不到这个巡逻点（被家具 / 门挡住，压根没有路）：别顶着墙蹭，1 秒后换下一个点
+            g.noPathT = g.mover && g.mover.noPath ? (g.noPathT || 0) + dt : 0;
+            if (walkTo(g, p.x, p.y, PATROL, dt) || g.noPathT > 1) {
+              g.noPathT = 0;
+              if (g.wp + g.dir < 0 || g.wp + g.dir >= g.route.length) g.dir = -g.dir;
+              g.wp += g.dir;
+            } else moving = true;
           }
         } else if (g.state === 'suspect') {
           turnTo(g, Math.atan2(hy - 8 - ey, hx - ex), 5, dt);
@@ -556,8 +629,11 @@ export function createLevel1(app, ctx) {
           if (sees || g.frenzy) { g.tx = hx; g.ty = hy; g.lostT = 0; } else g.lostT += dt;
           if (g.sawHide) { g.tx = g.sawHide.x; g.ty = g.sawHide.y; }
           walkTo(g, g.tx, g.ty, speed, dt); moving = true;
-          if (g.sawHide && Math.hypot(g.sawHide.x - g.x, g.sawHide.y - g.y) < 12) { fail(); return; }
-          if (!hidden && Math.hypot(hx - g.x, hy - g.y) < CATCH) { fail(); return; }
+          // 追不到（被门 / 家具挡住，压根没有路）：别顶着墙站桩，原地搜一圈再回去巡逻
+          g.noPathT = g.mover && g.mover.noPath && g.mover.stuckT > 0.3 ? (g.noPathT || 0) + dt : 0;
+          if (g.noPathT > 1.2 && !g.sawHide) { g.noPathT = 0; g.state = 'search'; g.lookT = 0; g.frenzy = false; g.tx = g.x; g.ty = g.y; }
+          if (g.sawHide && Math.hypot(g.sawHide.x - g.x, g.sawHide.y - g.y) < 12) { fail(hx, hy); return; }
+          if (!hidden && Math.hypot(hx - g.x, hy - g.y) < CATCH) { fail(hx, hy); return; }
           if (g.lostT > 5 && !g.sawHide) { g.state = 'search'; g.lookT = 0; g.frenzy = false; }
         } else if (g.state === 'search' || g.state === 'investigate') {
           if (g.susp >= 1) { g.state = 'alert'; g.lostT = 0; ctx.sfx('alarm'); }
@@ -569,13 +645,21 @@ export function createLevel1(app, ctx) {
           } else moving = true;
         } else if (g.state === 'return') {
           if (g.susp > 0.3) { g.state = 'suspect'; g.vx = 0; g.vy = 0; }
-          else if (walkTo(g, g.route[g.wp].x, g.route[g.wp].y, PATROL, dt)) g.state = 'patrol';
-          else moving = true;
+          else {
+            g.noPathT = g.mover && g.mover.noPath ? (g.noPathT || 0) + dt : 0;
+            if (walkTo(g, g.route[g.wp].x, g.route[g.wp].y, PATROL, dt) || g.noPathT > 1.5) { g.noPathT = 0; g.state = 'patrol'; }
+            else moving = true;
+          }
         }
         if (moving) turnTo(g, Math.atan2(g.vy, g.vx), 7, dt);
         g.actor.step(dt, g.x, g.y, g.vx, g.vy);
         if (!moving) g.actor.faceToward(g.x + Math.cos(g.ang) * 12, g.y + Math.sin(g.ang) * 12);
         g.actor.s.aim = nearestLight(g.x, g.y);
+        // 状态切换的反馈：「？」冒出来时一圈黄环，「！」按下警报时整套爆发
+        if (g.state !== was) {
+          if (g.state === 'suspect') { g.popT = 0.26; fxRing(g.x, g.y - 10, 2, 15, 0.28, 0xffd040, 2, 0.72); }
+          else if (g.state === 'alert') { alertFx(g); st.cam.shake(0.55); }
+        }
       }
       hero.s.aim = nearestLight(hx, hy);
 
@@ -586,6 +670,8 @@ export function createLevel1(app, ctx) {
         ctx.music('l1chase'); ctx.big('被发现了！'); ctx.objective(CHASE_OBJ);
         ctx.hud.begin({ breath: true, chase: true, objective: CHASE_OBJ, touch: TOUCH });
         alertAll(hx, hy, 320);
+        fxRing(hx, hy - 6, 2, 40, 0.4, 0xff4030, 3, 0.7);
+        fxSpark(hx, hy - 6, 14, 0xff4030, 150, 0.4);
       }
       if (chase > 0) {
         chase -= dt; chaseTick += dt;
@@ -643,8 +729,26 @@ export function createLevel1(app, ctx) {
           let d = 0;
           while (d < VIEW_RANGE && !grid.solidAt(ex + cx * (d + 4), ey + cy * (d + 4))) d += 4;
           pts[2 + k * 2] = ex + cx * d; pts[3 + k * 2] = ey + cy * d;
+          RAY[k * 2] = cx; RAY[k * 2 + 1] = cy; RAYD[k] = d;
         }
         r.fx.poly(pts, 0xff5040, 0.1 + hot * 0.2, N + 2);
+        // 预警线：锥的两条边是亮线，怀疑越深越亮；被发现的瞬间整圈转白
+        r.fx.style({ z: Z.SURFACE - 0.012, lit: false, blend: 'add', gain: 1.25 });
+        const edge = g.popT > 0.2 ? 0xffffff : hot >= 1 ? 0xff8a70 : 0xff5040, edgeA = 0.22 + hot * 0.5;
+        r.fx.line(ex, ey, pts[2], pts[3], 1, edge, edgeA);
+        r.fx.line(ex, ey, pts[2 + N * 2], pts[3 + N * 2], 1, edge, edgeA);
+        // 往外扫的流动虚线：只在起疑 / 警报时出现，越接近被发现扫得越快
+        if (hot > 0.05) {
+          const sp = 22 + hot * 54, len = hot >= 1 ? 5 : 3;
+          for (let k = 1; k < N; k++) {
+            const cx = RAY[k * 2], cy = RAY[k * 2 + 1], max = RAYD[k];
+            for (let j = 0; j < 3; j++) {
+              const d = (t * sp + k * 11 + j * 24) % 72;
+              if (d + len > max) continue;
+              r.fx.line(ex + cx * d, ey + cy * d, ex + cx * (d + len), ey + cy * (d + len), 1, edge, 0.18 + hot * 0.42);
+            }
+          }
+        }
         // a small glow at the guard's head so he reads in the dark, brighter when he is suspicious
         r.addLight({ x: Math.round(ex), y: Math.round(ey), color: hexToLinear(0xff6a50), intensity: 0.22 + hot * 0.5, radius: 14 + hot * 10, kind: 'point' });
       }
@@ -662,14 +766,28 @@ export function createLevel1(app, ctx) {
         r.fx.rect(it.x - 1, it.y - 6 + bob, 2, 1, 0xc8ffd8, 0.9);
       }
 
-      // 头顶的「？」与「！」
+      // 头顶的「？」与「！」：弹出来的那一下是白芯、位置往上跳
       for (const g of guards) {
         const mark = g.state === 'alert' ? GLYPH_E : g.susp > 0.25 ? GLYPH_Q : null;
-        if (!mark) continue;
-        const gx = Math.round(g.x) - (mark[0].length >> 1), gy = Math.round(g.y) - 40;
-        r.fx.style({ z: 0, lit: false, blend: 'alpha' });
-        for (let j = 0; j < mark.length; j++) for (let i = 0; i < mark[j].length; i++) if (mark[j][i] === '#') r.fx.rect(gx + i + 1, gy + j + 1, 1, 1, 0x000000, 0.7);
-        for (let j = 0; j < mark.length; j++) for (let i = 0; i < mark[j].length; i++) if (mark[j][i] === '#') r.fx.rect(gx + i, gy + j, 1, 1, g.state === 'alert' ? 0xff4030 : 0xffd040, 1);
+        if (mark) {
+          const pop = g.popT > 0, jump = pop ? Math.round(g.popT * 22) : 0;
+          const gx = Math.round(g.x) - (mark[0].length >> 1), gy = Math.round(g.y) - 40 - jump;
+          r.fx.style({ z: 0, lit: false, blend: 'alpha' });
+          for (let j = 0; j < mark.length; j++) for (let i = 0; i < mark[j].length; i++) if (mark[j][i] === '#') r.fx.rect(gx + i + 1, gy + j + 1, 1, 1, 0x000000, 0.7);
+          const ink = pop && g.popT > 0.2 ? 0xffffff : g.state === 'alert' ? 0xff4030 : 0xffd040;
+          for (let j = 0; j < mark.length; j++) for (let i = 0; i < mark[j].length; i++) if (mark[j][i] === '#') r.fx.rect(gx + i, gy + j, 1, 1, ink, 1);
+        }
+        // 怀疑读条：一格一格往上填，填满就是「！」；最后一格是白芯，越接近填满闪得越快
+        if (g.state !== 'alert' && g.susp > 0.02) {
+          const n = 7, lit = Math.min(n, Math.ceil(g.susp * n)), bx = Math.round(g.x) - n, by = Math.round(g.y) - 31;
+          r.fx.style({ z: 0, lit: false, blend: 'alpha' });
+          r.fx.rect(bx - 1, by - 1, n * 2 + 1, 4, 0x000000, 0.7);
+          const blink = g.susp > 0.55 && Math.sin(t * (9 + g.susp * 34)) > 0;
+          for (let i = 0; i < n; i++) {
+            if (i >= lit) { r.fx.rect(bx + i * 2, by, 1, 2, 0x3a3040, 1); continue; }
+            r.fx.rect(bx + i * 2, by, 1, 2, i === lit - 1 && blink ? 0xffffff : g.susp > 0.7 ? 0xff4030 : 0xffd040, 1);
+          }
+        }
       }
 
       // 躲起来时：木箱缝里 / 帘子后 / 柱影里露出的两点眼睛
@@ -724,6 +842,10 @@ export function createLevel1(app, ctx) {
           r.fx.star(lx, ly - 1, 3 + k * 2, 0xffe08a, 0.5 + 0.4 * k);
         }
       }
+
+      // 爆发特效：冲击环 → 火花 → 全屏闪
+      r.fx.style({ z: 0, lit: false, blend: 'add', gain: 1.3 });
+      fxDraw(r, cam);
     },
   });
 
@@ -761,13 +883,19 @@ export function createLevel1(app, ctx) {
     r.batch.rect(gate.x, gate.y - 3 - lift, gate.w, 3, STEEL[1]);
   }
 
-  function fail() {
+  function fail(x, y) {
     if (dead || won) return;
     dead = true;
+    // 被抓：脚下两圈收紧的红环 + 迸开的火花 + 全屏红闪
+    fxRing(x, y - 6, 26, 4, 0.22, 0xff4030, 3, 0.7);
+    fxRing(x, y - 6, 2, 34, 0.4, 0xff4030, 3, 0.7);
+    fxSpark(x, y - 6, 26, 0xff4030, 200, 0.5);
+    fxFlash(0xff4030, 1);
     ctx.fail('被卫兵抓住了');
   }
 
   const pts = new Float32Array(2 + 2 * 11);
+  const RAY = new Float32Array(2 * 11), RAYD = new Float32Array(11);
   const scene = stage.scene, inspect = scene.inspect;
   scene.exit = () => { if (minimap) { minimap.dispose(); minimap = null; } };
   scene.inspect = () => ({
@@ -781,6 +909,7 @@ export function createLevel1(app, ctx) {
   // TEMP-DEBUG: 自动化通关脚本用的句柄（交付前删）
   scene.__dbg = {
     stage, grid, guards, lever, gate, hides, clues, items, rows: ROWS,
+    fx: { ring: fxRing, spark: fxSpark, flash: fxFlash, alert: alertFx },
     freeze(v) { dbgFreeze = !!v; if (v) for (const g of guards) { g.state = 'patrol'; g.susp = 0; g.frenzy = false; g.sawHide = null; } },
   };
   return scene;

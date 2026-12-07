@@ -10,7 +10,7 @@ export const HERO_MOVES = {
   atk1: {
     dur: 18, pose: 'atk1', sfx: 'whoosh',
     lunge: { t0: 5, t1: 9, vx: 180 },
-    hits: [{ t0: 7, t1: 10, box: [4, -20, 30, 22], dmg: 1, kb: [70, -30], stop: 3, trauma: 0.15, kick: 2, spark: 'light' }],
+    hits: [{ t0: 7, t1: 10, box: [5, -26, 38, 28], dmg: 1, kb: [70, -30], stop: 3, trauma: 0.15, kick: 2, spark: 'light' }],
     cancel: { from: 10, into: ['atk2', 'dash'] },
     trail: { t0: 5, t1: 13, life: 6, col: [0xffffff, 0xfff0c0, 0xffc060] },
   },
@@ -18,7 +18,7 @@ export const HERO_MOVES = {
   atk2: {
     dur: 18, pose: 'atk2', sfx: 'whoosh',
     lunge: { t0: 4, t1: 8, vx: 200 },
-    hits: [{ t0: 6, t1: 9, box: [4, -30, 28, 34], dmg: 1, kb: [50, -90], stop: 3, trauma: 0.15, kick: 2, spark: 'light' }],
+    hits: [{ t0: 6, t1: 9, box: [5, -38, 35, 42], dmg: 1, kb: [50, -90], stop: 3, trauma: 0.15, kick: 2, spark: 'light' }],
     cancel: { from: 10, into: ['atk3', 'dash'] },
     trail: { t0: 4, t1: 12, life: 6, col: [0xffffff, 0xe0f0ff, 0x90c0ff] },
   },
@@ -26,7 +26,7 @@ export const HERO_MOVES = {
   atk3: {
     dur: 26, pose: 'atk3', sfx: 'whoosh', zoom: 1.06,
     lunge: { t0: 8, t1: 13, vx: 320 },
-    hits: [{ t0: 11, t1: 15, box: [6, -30, 40, 36], dmg: 3, kb: [150, -120], stop: 6, trauma: 0.35, kick: 4, spark: 'heavy' }],
+    hits: [{ t0: 11, t1: 15, box: [7, -38, 50, 45], dmg: 3, kb: [150, -120], stop: 6, trauma: 0.35, kick: 4, spark: 'heavy' }],
     cancel: { from: 18, into: ['dash'] },
     trail: { t0: 8, t1: 18, life: 9, col: [0xffffff, 0xfff4c8, 0xffa040] },
   },
@@ -34,7 +34,7 @@ export const HERO_MOVES = {
   charge: {
     dur: 30, pose: 'charge', sfx: 'hit', ring: true,
     lunge: { t0: 11, t1: 15, vx: 260 },
-    hits: [{ t0: 12, t1: 16, box: [0, -26, 60, 40], dmg: 4, kb: [180, -140], stop: 8, trauma: 0.5, kick: 5, spark: 'blast' }],
+    hits: [{ t0: 12, t1: 16, box: [0, -33, 75, 50], dmg: 4, kb: [180, -140], stop: 8, trauma: 0.5, kick: 5, spark: 'blast' }],
     trail: { t0: 10, t1: 20, life: 10, col: [0xffffff, 0xfff4c8, 0xffd060] },
   },
   // 冲刺：前 8 tick 无敌，每 3 tick 留一个残影

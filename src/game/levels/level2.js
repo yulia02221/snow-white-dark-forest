@@ -138,7 +138,7 @@ export function createLevel2(app, ctx) {
       ctx.hint('空格 / <b>↑</b> 跳 · <b>↓</b> 滑铲 · 杀手就在身后', 6);
       // 开发用：脚本截图时可以把人挪到指定位置
       window.__l2 = {
-        scene, ctl, S, L, cam,
+        scene, ctl, S, L, cam, foe, killer,
         place(x) {
           const y = walkY(x);
           ctl.place(x - 4, (y === y ? y : GY) - FEEL.BODY_H);
@@ -266,7 +266,7 @@ export function createLevel2(app, ctx) {
         if (w.done) continue;
         if (!w.on) {
           if (cx < w.at - 240) continue;
-          w.on = true; w.t = 0; w.x = cx + 250; w.y = walkY(w.x) || GY; w.vy = 0; w.grounded = true; w.phase = 0;
+          w.on = true; w.t = 0; w.x = cx + 250; w.y = walkY(w.x) || GY; w.vy = 0; w.grounded = true; w.phase = 0; w.landed = false;
           ctx.sfx('growl');
           if (!S.hintWolf) { S.hintWolf = true; ctx.hint('狼从林子里扑出来了——<b>跳</b>过去', 3); }
         }
@@ -277,6 +277,7 @@ export function createLevel2(app, ctx) {
           w.x = cx + 250 - 46 * k;
           w.y = (walkY(w.x) || GY) - Math.sin(Math.PI * k) * 20;
         } else {
+          if (!w.landed) { w.landed = true; puff(w.x, w.y, 6); ctx.sfx('land', { gain: 0.7 }); }
           w.x -= 76 * dt;
           hop(w, w.x, dt);
           w.phase = (w.phase + dt * 3.4) % 1;
@@ -374,6 +375,22 @@ export function createLevel2(app, ctx) {
       r.fx.style({ z: Z.ACTOR - 0.004, lit: false, blend: 'add', gain: 1.2 });
       r.fx.rect(E[0], E[1], 2, 1, 0x9ce8ff, 0.9);
       r.fx.rect(E[0] + 1, E[1] - 1, 1, 1, 0xd8f8ff, 0.6);
+      r.fx.glow(E[0] + 1, E[1], 7, 0x6ac8ff, 0.22);
+      // 狼：琥珀色的凶光 + 扑击时身后的速度线
+      for (const w of L.wolves) {
+        if (!w.on || w.done || w.x < camX - 40 || w.x > camX + VIEW_W + 40) continue;
+        const air = w.t < 0.38, we = wolf.eye(w.x, w.y, WEYE);
+        r.fx.style({ z: Z.ACTOR - 0.004, lit: false, blend: 'add', gain: 1.3 });
+        r.fx.rect(we[0] - 1, we[1] - 1, 2, 2, 0xffe070, 1);
+        r.fx.glow(we[0], we[1], 5, 0xffa020, 0.24);
+        if (air) {
+          const k = w.t / 0.38;
+          for (let i = 0; i < 5; i++) {
+            const ly = we[1] - 6 + i * 4, len = 10 + ((i * 7) % 5) * 4;
+            r.fx.rect(Math.round(w.x) + 16 + ((i * 5) % 7), ly, Math.round(len * (1 - k * 0.5)), 1, 0xfff0c0, 0.5 * (1 - k * 0.6));
+          }
+        }
+      }
 
       // 萤火：装饰（不拾取）+ 拾取物
       r.fx.style({ z: Z.PROP - 0.01, lit: false, blend: 'add', gain: 1.15 });
@@ -395,15 +412,30 @@ export function createLevel2(app, ctx) {
 
       // 冷箭与预警线
       if (S.arrowT >= 0) {
-        r.fx.style({ z: Z.HERO - 0.01, lit: false, blend: 'add', gain: 1.2 });
+        const y = Math.round(S.arrowY);
         if (!S.arrowLive) {
-          const blink = (Math.floor(S.arrowT * 12) & 1) ? 0.9 : 0.35, y = Math.round(S.arrowY);
-          for (let x = Math.round(foe.x) + 10; x < cx + 70; x += 6) r.fx.rect(x, y, 4, 1, 0xff5040, blink);
+          // 预警：上下两道外框越闪越急 + 朝箭的方向越流越快的虚线 + 一道从弩口推到尽头的亮弧
+          const k = Math.min(1, S.arrowT / 0.75), x0 = Math.round(foe.x) + 12, x1 = Math.round(cx) + 70;
+          const blink = (Math.floor(S.arrowT * (8 + 14 * k)) & 1) ? 1 : 0.45;
+          r.fx.style({ z: Z.HERO - 0.01, lit: false, blend: 'add', gain: 1.2 });
+          r.fx.rect(x0, y - 2, x1 - x0, 1, 0xff303e, 0.35 * blink);
+          r.fx.rect(x0, y + 2, x1 - x0, 1, 0xff303e, 0.35 * blink);
+          for (let x = x0; x < x1; x += 7) {
+            const u = ((x - x0) / 7 + S.arrowT * (6 + 20 * k)) % 1;
+            r.fx.rect(x, y, 4, 1, u < 0.5 ? 0xff7a5a : 0xff303e, 0.9 * blink);
+          }
+          r.fx.rect(Math.round(x0 + (x1 - x0) * k) - 1, y - 3, 2, 7, 0xfff0e0, 0.95);
+          r.fx.glow(foe.x + 12, y, 10, 0xff5040, 0.35 + 0.3 * k);
         } else {
-          const x = Math.round(S.arrowX), y = Math.round(S.arrowY);
-          r.fx.rect(x - 9, y, 9, 1, 0xd8dce8, 1);
-          r.fx.rect(x - 2, y - 1, 3, 3, 0xf0f4ff, 0.9);
-          r.fx.rect(x - 12, y - 1, 3, 3, 0x9aa4b8, 0.8);
+          const x = Math.round(S.arrowX);
+          r.fx.style({ z: Z.HERO - 0.01, lit: false, blend: 'add', gain: 1.3 });
+          for (let i = 1; i <= 4; i++) r.fx.rect(x - 6 - i * 7, y, 6, 1, 0xffc49a, 0.55 / i);     // 拖尾
+          r.fx.glow(x, y, 9, 0xffb080, 0.35);
+          r.fx.style({ z: Z.HERO - 0.01, lit: false, blend: 'alpha', gain: 1 });
+          r.fx.rect(x - 13, y, 13, 1, 0xd8dce8, 1);                                             // 箭杆
+          r.fx.rect(x - 15, y - 1, 3, 3, 0xc8282c, 1);                                           // 箭羽
+          r.fx.rect(x - 2, y - 1, 3, 3, 0xf0f4ff, 1);                                            // 箭镞
+          r.fx.rect(x, y, 1, 1, 0xffffff, 1);
         }
       }
 
@@ -479,4 +511,4 @@ export function createLevel2(app, ctx) {
   }
   return scene;
 }
-const EYE = [0, 0];
+const EYE = [0, 0], WEYE = [0, 0];

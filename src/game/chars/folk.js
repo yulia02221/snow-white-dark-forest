@@ -1,4 +1,4 @@
-// src/game/chars/folk.js — the castle folk and the forest visitors: guards, the huntsman, the queen, the prince,
+﻿// src/game/chars/folk.js — the castle folk and the forest visitors: guards, the huntsman, the queen, the prince,
 // the three old women of level 4 and the assassin.
 import { createBiped, Z } from '../../../engine/pixelcore.js';
 import * as C from './palette.js';
@@ -7,7 +7,7 @@ import { detailParts, drawDetail } from './detail.js';
 
 /** A helmeted guard with a spear held upright. `dark` = the corrupted servant of level 6 (green fire in the eyes). */
 export function createGuard(o = {}) {
-  const H = 32, hs = 0.3, bw = 1.12, limb = 1.26, r = (hs * H) / 2;
+  const H = 38, hs = 0.3, bw = 1.12, limb = 1.26, r = (hs * H) / 2;
   const sw = 0.17 * H * bw, hipV = (H - 2 * r) * 0.47 + 0.5;
   const dark = !!o.dark;
   const DETAIL = { buckle: C.GOLD, buckleBase: 2, cuff: dark ? C.CROWN_IRON : C.CHAIN, cuffBase: 2, puff: dark ? C.CROWN_IRON : C.STEEL, puffBase: dark ? 2 : 3, shine: dark ? C.CROWN_IRON : C.STEEL, shineBase: dark ? 3 : 4, limb };
@@ -57,7 +57,7 @@ export function createGuard(o = {}) {
 
 /** The huntsman: green hood, fur collar, brown beard. */
 export function createHunter(o = {}) {
-  const H = 33, hs = 0.29, bw = 1.26, limb = 1.26, r = (hs * H) / 2;
+  const H = 39, hs = 0.29, bw = 1.26, limb = 1.26, r = (hs * H) / 2;
   const sw = 0.17 * H * bw;
   const DETAIL = { buckle: C.GOLD, buckleBase: 2, cuff: C.HUNT_GREEN, cuffBase: 3, shine: C.HUNT_GREEN, shineBase: 4, limb };
   const R = createBiped({
@@ -105,7 +105,7 @@ export function createHunter(o = {}) {
 
 /** The queen: tall, gaunt, floor-length violet gown, high collar, a crown of iron spikes. */
 export function createQueen(o = {}) {
-  const H = 38, hs = 0.27, bw = 0.92, limb = 1.1, r = (hs * H) / 2;
+  const H = 44, hs = 0.27, bw = 0.92, limb = 1.1, r = (hs * H) / 2;
   const sw = 0.17 * H * bw, hw = 0.14 * H * bw;
   const HAIR_L = 0.34 * H;
   const US = new Float64Array(8), VS = new Float64Array(8);
@@ -171,7 +171,7 @@ const PRINCE_LOOK = {
 };
 export function createPrince(dwarfId = 'doc', o = {}) {
   const look = PRINCE_LOOK[dwarfId] ?? PRINCE_LOOK.doc;
-  const H = 34, hs = 0.28, bw = 1.04, limb = 1.15, r = (hs * H) / 2;
+  const H = 40, hs = 0.28, bw = 1.04, limb = 1.15, r = (hs * H) / 2;
   const hipV = (H - 2 * r) * 0.47 + 0.5, shV = H - 2 * r - 0.01 * H;
   const hemV = Math.max(0.5, 0.34 * H), waistV = Math.max(hipV + 0.04 * H, hemV + 0.02 * H);
   const sw = 0.17 * H * bw, hw = 0.14 * H * bw, flare = Math.max(0, hipV - hemV) * 0.28;
@@ -232,9 +232,9 @@ export function createPrince(dwarfId = 'doc', o = {}) {
 /** The three visitors of level 4: 'granny' (the real berry granny), 'silk' and 'apple' (the two witches). */
 export function createGranny(kind = 'granny', o = {}) {
   const spec = {
-    granny: { H: 26, build: 1.45, hem: 0.1, top: C.SHAWL_PATCH, over: C.APRON, hair: C.BEARD_WHITE, shawl: false },
-    silk: { H: 28, build: 1.05, hem: 0.06, top: C.SILK_MAUVE, over: null, hair: C.BEARD_WHITE, shawl: true },
-    apple: { H: 24, build: 1.15, hem: 0.12, top: C.RAG_GREY, over: null, hair: C.BEARD_GREY, hood: true },
+    granny: { H: 32, build: 1.45, hem: 0.1, top: C.SHAWL_PATCH, over: C.APRON, hair: C.BEARD_WHITE, shawl: false },
+    silk: { H: 34, build: 1.05, hem: 0.06, top: C.SILK_MAUVE, over: null, hair: C.BEARD_WHITE, shawl: true },
+    apple: { H: 30, build: 1.15, hem: 0.12, top: C.RAG_GREY, over: null, hair: C.BEARD_GREY, hood: true },
   }[kind];
   const H = spec.H, hs = 0.34, bw = spec.build, limb = 1.22, r = (hs * H) / 2;
   const sw = 0.17 * H * bw, hipV = (H - 2 * r) * 0.47 + 0.5;
@@ -300,7 +300,7 @@ export function createGranny(kind = 'granny', o = {}) {
 
 /** The hooded assassin of level 2 (top-down version; the runner level dresses its own side-view rig). */
 export function createAssassin(o = {}) {
-  const H = 31, hs = 0.28, bw = 1.08, limb = 1.16, r = (hs * H) / 2;
+  const H = 37, hs = 0.28, bw = 1.08, limb = 1.16, r = (hs * H) / 2;
   const sw = 0.17 * H * bw, hipV = (H - 2 * r) * 0.47 + 0.5;
   const DETAIL = { buckle: C.STEEL, buckleBase: 2, cuff: C.NIGHT_BLACK, cuffBase: 3, limb };
   const R = createBiped({
